@@ -584,7 +584,7 @@ The `onStateChange` prop is called at every state change of the conversation:
 />
 ```
 
-The same state is dispatched as the `MemoriNewDialogState` event on `document` (useful when working with [memori-webcomponent](https://github.com/memori-ai/memori-webcomponent)):
+The same state is dispatched as the `MemoriNewDialogState` event on `document` (useful when working with [memori-webcomponent](https://github.com/memori-ai/memori-react/tree/main/packages/memori-webcomponent)):
 
 ```js
 document.addEventListener('MemoriNewDialogState', e => {
@@ -752,7 +752,7 @@ Commits follow the [Conventional Commits](https://www.conventionalcommits.org/) 
 ## See also
 
 - [memori-api-client](https://github.com/memori-ai/memori-api-client) - API client for Memori
-- [memori-webcomponent](https://github.com/memori-ai/memori-webcomponent) - Web component for Memori, uses this library
+- [memori-webcomponent](https://github.com/memori-ai/memori-react/tree/main/packages/memori-webcomponent) - Web component for Memori, uses this library
 - [@memori.ai/ui](https://www.npmjs.com/package/@memori.ai/ui) - Design system used by this library
 
 ## License
