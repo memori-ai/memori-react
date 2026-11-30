@@ -56,6 +56,10 @@ describe('getNextPinnedToBottom', () => {
     expect(getNextPinnedToBottom(false, 400, metrics(550))).toBe(true);
   });
 
+  it('keeps the previous state when the position did not move', () => {
+    expect(getNextPinnedToBottom(false, 580, metrics(580))).toBe(false);
+  });
+
   it('keeps the previous state on a downward scroll short of the bottom', () => {
     expect(getNextPinnedToBottom(true, 0, metrics(300))).toBe(true);
     expect(getNextPinnedToBottom(false, 0, metrics(300))).toBe(false);

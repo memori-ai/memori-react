@@ -39,6 +39,7 @@ import {
 import { ChevronDown, FileText as DocumentIcon } from 'lucide-react';
 import {
   getNextPinnedToBottom,
+  getReplyStartScrollTop,
   isChatScrolledToBottom,
   scrollChatToBottom,
 } from '../../helpers/chatScroll';
@@ -228,6 +229,9 @@ const Chat: React.FC<Props> = ({
   const isPinnedToBottomRef = useRef(true);
   const lastScrollTopRef = useRef(0);
   const prevHistoryLengthRef = useRef(history.length);
+  const messageElementsRef = useRef<(HTMLDivElement | null)[]>([]);
+  // Primo messaggio della risposta dell'Agente in arrivo: lo scroll non va oltre il suo inizio
+  const replyStartIndexRef = useRef<number | null>(null);
   const { t } = useTranslation();
   const locale = (translateTo || memori.culture || 'it-IT').replace('_', '-');
 
@@ -383,8 +387,19 @@ const Chat: React.FC<Props> = ({
   if (history.length === prevHistoryLengthRef.current + 1) {
     enteringMessageIndexRef.current =
       isHistoryView || isChatlogPanel || preview ? null : history.length - 1;
+    if (history[history.length - 1].fromUser) {
+      // Il messaggio può arrivare anche dalla voce o dall'API, non solo dall'input della chat
+      isPinnedToBottomRef.current = true;
+      replyStartIndexRef.current = null;
+    } else if (
+      replyStartIndexRef.current === null &&
+      isPinnedToBottomRef.current
+    ) {
+      replyStartIndexRef.current = history.length - 1;
+    }
   } else if (history.length !== prevHistoryLengthRef.current) {
     enteringMessageIndexRef.current = null;
+    replyStartIndexRef.current = null;
   }
 
   useLayoutEffect(() => {
@@ -401,8 +416,27 @@ const Chat: React.FC<Props> = ({
     lastScrollTopRef.current = content.scrollTop;
   }, [isHistoryView, preview]);
 
+  // Una risposta più alta della chat si legge dall'inizio: ci si ferma lì e si smette di seguire
+  const scrollToReplyStart = useCallback(() => {
+    const content = chatContentRef.current;
+    const replyStartIndex = replyStartIndexRef.current;
+    const reply =
+      replyStartIndex === null
+        ? null
+        : messageElementsRef.current[replyStartIndex];
+    if (preview || isHistoryView || !content || !reply) return false;
+    const scrollTop = getReplyStartScrollTop(content, reply.offsetTop);
+    if (scrollTop === null) return false;
+    content.scrollTop = scrollTop;
+    lastScrollTopRef.current = content.scrollTop;
+    isPinnedToBottomRef.current = false;
+    replyStartIndexRef.current = null;
+    return true;
+  }, [isHistoryView, preview]);
+
   const requestScrollToBottom = useCallback(() => {
     isPinnedToBottomRef.current = true;
+    replyStartIndexRef.current = null;
     scrollToBottom();
   }, [scrollToBottom]);
 
@@ -432,9 +466,9 @@ const Chat: React.FC<Props> = ({
   }, [isHistoryView, preview]);
 
   const followLatestIfPinned = useCallback(() => {
-    if (isPinnedToBottomRef.current) scrollToBottom();
+    if (isPinnedToBottomRef.current && !scrollToReplyStart()) scrollToBottom();
     updateJumpToLatestVisibility();
-  }, [scrollToBottom, updateJumpToLatestVisibility]);
+  }, [scrollToBottom, scrollToReplyStart, updateJumpToLatestVisibility]);
 
   useLayoutEffect(() => {
     followLatestIfPinned();
@@ -689,6 +723,9 @@ const Chat: React.FC<Props> = ({
                 // style={{
                 //   marginBottom: index === history.length - 1 ? '24px' : 0,
                 // }}
+                  ref={el => {
+                    messageElementsRef.current[index] = el;
+                  }}
                 >
                   <ChatBubble
                     key={`chatbubble-${index}-${
