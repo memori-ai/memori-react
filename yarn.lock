@@ -1480,7 +1480,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/runtime@npm:^7.11.2, @babel/runtime@npm:^7.12.5, @babel/runtime@npm:^7.13.10, @babel/runtime@npm:^7.14.5, @babel/runtime@npm:^7.17.2, @babel/runtime@npm:^7.17.8, @babel/runtime@npm:^7.20.1, @babel/runtime@npm:^7.20.6, @babel/runtime@npm:^7.7.6, @babel/runtime@npm:^7.9.2":
+"@babel/runtime@npm:^7.11.2, @babel/runtime@npm:^7.12.5, @babel/runtime@npm:^7.13.10, @babel/runtime@npm:^7.14.5, @babel/runtime@npm:^7.17.8, @babel/runtime@npm:^7.20.1, @babel/runtime@npm:^7.20.6, @babel/runtime@npm:^7.7.6, @babel/runtime@npm:^7.9.2":
   version: 7.29.13
   resolution: "@babel/runtime@npm:7.29.13"
   checksum: 42dd16a8b9ab10257f355c7b5be44e32312373c078dbcfc83631da434a6625c9d426ec7af156a9a4ba9ccb81980e3f483bcc0894ccd15cf61342dbc580ac2d1b
@@ -2671,14 +2671,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@memori.ai/memori-api-client@npm:6.24.1":
-  version: 6.24.1
-  resolution: "@memori.ai/memori-api-client@npm:6.24.1"
+"@memori.ai/memori-api-client@npm:6.28.0":
+  version: 6.28.0
+  resolution: "@memori.ai/memori-api-client@npm:6.28.0"
   dependencies:
     cross-fetch: ^3.1.5
   peerDependencies:
     typescript: ">=4.8"
-  checksum: 779d5c23fc746fdef21e903ac43755b941733304d83c0388bfdacdf042228856620c140a3c8d2df410ca1c44efa41b99bca6830c22095aed5c93b0e922a29336
+  checksum: 367a974b3fdc9978542b89138cccdd3a581e5cc51b5f6b516824d43021fb52f0b1a3bac4ed26462cc4fb22915d7e54c4c2f35ec857086414a180d0ec52ac61a7
   languageName: node
   linkType: hard
 
@@ -2692,7 +2692,7 @@ __metadata:
     "@babel/preset-react": ^7.18.6
     "@babel/preset-typescript": ^7.21.4
     "@biomejs/biome": 2.6.7
-    "@memori.ai/memori-api-client": 6.24.1
+    "@memori.ai/memori-api-client": 6.28.0
     "@memori.ai/ui": 2.0.7
     "@nats-io/jetstream": ^3.4.0
     "@nats-io/nats-core": ^3.4.0
@@ -2724,7 +2724,7 @@ __metadata:
     cssnano: 5.1.14
     dompurify: ^3.4.17
     ellipsed: 1.6.0
-    i18next: 22.0.6
+    i18next: 26.7.2
     identity-obj-proxy: 3.0.0
     jest: 29.3.1
     jest-environment-jsdom: 29.3.1
@@ -12364,12 +12364,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"i18next@npm:22.0.6":
-  version: 22.0.6
-  resolution: "i18next@npm:22.0.6"
-  dependencies:
-    "@babel/runtime": ^7.17.2
-  checksum: b9d20b8d6cdd16c38def15d4f1c5906418926412eafa7d582fbd8395618deb177e73bdc709559480de7e1a3281287b69665d6f7c2af8df791f10ea1dfd79cb79
+"i18next@npm:26.7.2":
+  version: 26.7.2
+  resolution: "i18next@npm:26.7.2"
+  peerDependencies:
+    typescript: ^5 || ^6 || ^7
+  peerDependenciesMeta:
+    typescript:
+      optional: true
+  checksum: d97dfcaa1519fd3487736d14e178efc18e76fa429c35c29d27f162e001d78af1abfff284f249dcef0da3c76620d4cbf42bc4cd98403823d774caa9acd6b34969
   languageName: node
   linkType: hard
 

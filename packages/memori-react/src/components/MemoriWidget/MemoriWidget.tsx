@@ -56,6 +56,7 @@ import {
 // Components
 import MemoriAuth from '../Auth/Auth';
 import Chat, { Props as ChatProps } from '../Chat/Chat';
+import { InstructionProposalConfirm } from '../../types/instructionProposal';
 import StartPanel, { Props as StartPanelProps } from '../StartPanel/StartPanel';
 import Avatar, { Props as AvatarProps } from '../Avatar/Avatar';
 import Header, { Props as HeaderProps } from '../Header/Header';
@@ -118,7 +119,9 @@ import {
   NatsProgressEvent,
   NatsDialogResponseEvent,
   NatsErrorEvent,
+  NatsToolCallEvent,
 } from '../../helpers/nats/useNatsSession';
+import { maxVisibleProgressMessages } from '../Typing/Typing';
 import {
   isSessionExpiredNatsError,
   isSessionExpiredNatsResponse,
@@ -522,6 +525,8 @@ export interface Props {
   onStateChange?: (state?: DialogState) => void;
   additionalInfo?: OpenSession['additionalInfo'] & { [key: string]: string };
   customMediaRenderer?: ChatProps['customMediaRenderer'];
+  /** Pulsanti della pagina host mostrati nell'header della chat (non nel TOTEM, che non ha header). */
+  headerExtraActions?: React.ReactNode;
   additionalSettings?: JSX.Element | null;
   userAvatar?: string | JSX.Element;
   useMathFormatting?: boolean;
@@ -566,6 +571,22 @@ export function getChatStyles(
       'color-mix(in oklch, var(--memori-error) 12%, transparent)',
   } as CSSProperties;
 }
+
+interface ToolCallLines {
+  correlationID?: string;
+  messages: string[];
+}
+
+const noToolCalls: ToolCallLines = { messages: [] };
+
+/**
+ * A line already on screen is not repeated; one that has left the visible
+ * window is shown again when the agent goes back to it.
+ */
+const addToolCallMessage = (messages: string[], message: string) =>
+  messages.slice(-maxVisibleProgressMessages).includes(message)
+    ? messages
+    : [...messages, message];
 
 const MemoriWidget = ({
   memori,
@@ -619,6 +640,7 @@ const MemoriWidget = ({
   additionalInfo,
   additionalSettings,
   customMediaRenderer,
+  headerExtraActions,
   userAvatar,
   __WEBCOMPONENT__ = false,
   useMathFormatting = false,
@@ -648,9 +670,14 @@ const MemoriWidget = ({
     getSession,
     getExpertReferences,
     getSessionChatLogs,
+    postProposalConfirmedEvent,
   } = client;
 
   const [instruct, setInstruct] = useState(false);
+  // Proposal confirmations still waiting for the engine: while any is waiting the agent is writing,
+  // whatever else turns the typing indicator off
+  const [proposalConfirmationsInFlight, setProposalConfirmationsInFlight] =
+    useState(0);
   const [enableFocusChatInput, setEnableFocusChatInput] = useState(true);
 
   // Capture the widget root via a callback ref so the value is non-null on
@@ -840,6 +867,8 @@ const MemoriWidget = ({
 
   const [loading, setLoading] = useState(false);
   const [memoriTyping, setMemoriTyping] = useState<boolean>(false);
+  // The agent is writing while the engine answers a message or a confirmed proposal
+  const isAgentWriting = memoriTyping || proposalConfirmationsInFlight > 0;
   const [typingText, setTypingText] = useState<string>();
 
   type EnterTextRetryParams = {
@@ -868,6 +897,15 @@ const MemoriWidget = ({
   const bufferedNatsResponsesRef = useRef<Map<string, NatsDialogResponseEvent>>(
     new Map()
   );
+  // What the agent is doing with its tools, shown only while the turn is pending.
+  // Only the lines of the latest turn sent are shown.
+  const [toolCalls, setToolCalls] = useState<ToolCallLines>(noToolCalls);
+  const toolCallMessages = toolCalls.messages;
+  const bufferedToolCallsRef = useRef<Map<string, string[]>>(new Map());
+
+  useEffect(() => {
+    if (!memoriTyping) setToolCalls(noToolCalls);
+  }, [memoriTyping]);
 
   // Layout: from prop (string only) or integrationConfig; when neither is set, default to FULLPAGE.
   // PII detection is only from integrationConfig (customData.layout as object with piiDetection).
@@ -2605,6 +2643,9 @@ const MemoriWidget = ({
         clearTimeout(pending.waitForResponse.timeoutId);
       }
       pendingEnterTextRef.current.delete(correlationID);
+      setToolCalls(current =>
+        current.correlationID === correlationID ? noToolCalls : current
+      );
     },
     []
   );
@@ -2694,6 +2735,10 @@ const MemoriWidget = ({
 
   const registerPendingEnterText = useCallback(
     (correlationID: string, pending: PendingEnterText) => {
+      const bufferedToolCalls = bufferedToolCallsRef.current.get(correlationID);
+      bufferedToolCallsRef.current.delete(correlationID);
+      setToolCalls({ correlationID, messages: bufferedToolCalls ?? [] });
+
       const buffered = bufferedNatsResponsesRef.current.get(correlationID);
       if (buffered) {
         bufferedNatsResponsesRef.current.delete(correlationID);
@@ -2793,6 +2838,35 @@ const MemoriWidget = ({
       if (event.message) {
         setTypingText(event.message);
       }
+    }, []),
+    onToolCall: useCallback((event: NatsToolCallEvent) => {
+      const correlationID = event.correlationID;
+      const message = event.message?.trim();
+      if (!correlationID || !message) return;
+
+      // The event can arrive before the send is acknowledged; events of turns
+      // already closed (e.g. replayed on resume) are never claimed
+      if (!pendingEnterTextRef.current.has(correlationID)) {
+        const buffered = bufferedToolCallsRef.current;
+        buffered.set(
+          correlationID,
+          addToolCallMessage(buffered.get(correlationID) ?? [], message)
+        );
+        if (buffered.size > 10) {
+          const oldest = buffered.keys().next().value;
+          if (oldest) buffered.delete(oldest);
+        }
+        return;
+      }
+
+      setToolCalls(current =>
+        current.correlationID === correlationID
+          ? {
+              correlationID,
+              messages: addToolCallMessage(current.messages, message),
+            }
+          : current
+      );
     }, []),
     onDialogResponse: useCallback(
       (event: NatsDialogResponseEvent) => {
@@ -3826,6 +3900,7 @@ const MemoriWidget = ({
     position,
     layout: selectedLayout,
     additionalSettings,
+    hostActions: headerExtraActions,
     setVenue: setPosition,
     positionPopoverOpen,
     setPositionPopoverOpen,
@@ -3883,7 +3958,7 @@ const MemoriWidget = ({
       isPlayingAudio &&
       !speakerMuted &&
       (enableAudio ?? integrationConfig?.enableAudio ?? true),
-    loading: !!memoriTyping,
+    loading: isAgentWriting,
     baseUrl,
     apiUrl: client.constants.BACKEND_URL,
     enablePositionControls,
@@ -3926,6 +4001,42 @@ const MemoriWidget = ({
     user,
   };
 
+  // Parameters may hold connector secrets: never log them or keep them here
+  const confirmProposal: InstructionProposalConfirm = async (
+    proposalID,
+    apply,
+    parameters
+  ) => {
+    if (!sessionId) throw new Error('No session');
+
+    // As for a message: the agent is writing, and the hints wait so they can't confirm too
+    setProposalConfirmationsInFlight(n => n + 1);
+    try {
+      const { currentState, resultCode } = await postProposalConfirmedEvent({
+        sessionId,
+        proposalID,
+        apply,
+        parameters,
+      });
+
+      // The session expired and its proposals with it: they are confirmed again in a new one
+      if (resultCode === 404) return false;
+
+      if (resultCode !== 0 || !currentState) {
+        logWidgetError('ProposalConfirmedEvent failed', resultCode);
+        throw new Error(`ProposalConfirmedEvent failed: ${resultCode}`);
+      }
+
+      // The engine ignores proposals no longer pending and emits nothing
+      if (!currentState.emission) return false;
+
+      await translateAndSpeak(currentState, userLang);
+      return true;
+    } finally {
+      setProposalConfirmationsInFlight(n => n - 1);
+    }
+  };
+
   const chatProps: ChatProps = {
     memori,
     sessionID: sessionId || '',
@@ -3943,8 +4054,9 @@ const MemoriWidget = ({
     baseUrl,
     apiUrl: client.constants.BACKEND_URL,
     layout,
-    memoriTyping,
+    memoriTyping: isAgentWriting,
     typingText,
+    toolCallMessages,
     showTypingText:
       showTypingText ?? integrationConfig?.showTypingText ?? false,
     history: showFullHistory ? history : history.slice(-2),
@@ -4010,6 +4122,7 @@ const MemoriWidget = ({
     setEnableFocusChatInput,
     isPlayingAudio,
     customMediaRenderer,
+    onProposalConfirm: confirmProposal,
     user,
     userAvatar,
     experts,

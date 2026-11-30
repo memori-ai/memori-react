@@ -1,6 +1,6 @@
 {
   "name": "memori-monorepo",
-  "version": "9.1.7",
+  "version": "9.2.2",
   "private": true,
   "license": "Apache-2.0",
   "repository": "https://github.com/memori-ai/memori-react.git",

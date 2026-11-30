@@ -1,6 +1,6 @@
 {
   "name": "@memori.ai/memori-webcomponent",
-  "version": "9.1.7",
+  "version": "9.2.2",
   "description": "WebComponent to integrate a Memori in your app or website",
   "author": "Memori Srl",
   "source": "src/index.tsx",

@@ -1,5 +1,5 @@
 {
-  "version": "9.1.7",
+  "version": "9.2.2",
   "name": "@memori.ai/memori-react",
   "author": "Memori Srl",
   "main": "dist/index.js",
@@ -164,7 +164,7 @@
     "typescript": ">=4.8"
   },
   "dependencies": {
-    "@memori.ai/memori-api-client": "6.24.1",
+    "@memori.ai/memori-api-client": "6.28.0",
     "@memori.ai/ui": "2.0.7",
     "@nats-io/jetstream": "^3.4.0",
     "@nats-io/nats-core": "^3.4.0",
@@ -174,7 +174,7 @@
     "classnames": "2.5.1",
     "dompurify": "^3.4.17",
     "ellipsed": "1.6.0",
-    "i18next": "22.0.6",
+    "i18next": "26.7.2",
     "katex": "0.18.10",
     "leaflet": "^1.9.4",
     "lil-gui": "^0.19.2",
