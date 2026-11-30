@@ -641,6 +641,11 @@ describe('incoming Agent reply taller than the chat', () => {
     timestamp: FIXED_TEST_DATE.toISOString(),
   });
 
+  afterEach(() => {
+    // @ts-expect-error jsdom non ha ResizeObserver: si rimuove il mock
+    delete window.ResizeObserver;
+  });
+
   it('stops at the start of the reply', () => {
     const { container, rerenderChat } = renderChat();
     const content = container.querySelector(
@@ -694,8 +699,6 @@ describe('incoming Agent reply taller than the chat', () => {
 
     metrics.scrollHeight = 2010;
     resize.notify();
-    // @ts-expect-error jsdom non ha ResizeObserver: si rimuove il mock
-    delete window.ResizeObserver;
 
     expect(content.scrollTop).toBe(1580);
   });
@@ -722,8 +725,6 @@ describe('incoming Agent reply taller than the chat', () => {
 
     metrics.scrollHeight = 2100;
     resize.notify();
-    // @ts-expect-error jsdom non ha ResizeObserver: si rimuove il mock
-    delete window.ResizeObserver;
 
     expect(content.scrollTop).toBe(2100);
   });
@@ -750,8 +751,6 @@ describe('incoming Agent reply taller than the chat', () => {
 
     metrics.scrollHeight = 2500;
     resize.notify();
-    // @ts-expect-error jsdom non ha ResizeObserver: si rimuove il mock
-    delete window.ResizeObserver;
 
     expect(content.scrollTop).toBe(1200);
   });
@@ -784,6 +783,38 @@ describe('incoming Agent reply taller than the chat', () => {
     });
 
     expect(content.scrollTop).toBe(1000);
+  });
+
+  it('scrolls to the bottom again for a user message sent outside the chat input, such as by voice', () => {
+    const { container, rerenderChat } = renderChat();
+    const content = container.querySelector(
+      '.memori-chat--content'
+    ) as HTMLElement;
+    const metrics = { scrollHeight: 1000, clientHeight: 400, scrollTop: 600 };
+    mockChatOverflow(content, metrics);
+    fireEvent.scroll(content);
+
+    jest
+      .spyOn(HTMLElement.prototype, 'offsetTop', 'get')
+      .mockReturnValue(1000);
+    metrics.scrollHeight = 2000;
+    const longReplyHistory = [...history, agentReply('A long reply')];
+    rerenderChat({ history: longReplyHistory });
+    fireEvent.scroll(content);
+
+    metrics.scrollHeight = 2100;
+    rerenderChat({
+      history: [
+        ...longReplyHistory,
+        {
+          text: 'A spoken question',
+          fromUser: true,
+          timestamp: FIXED_TEST_DATE.toISOString(),
+        },
+      ],
+    });
+
+    expect(content.scrollTop).toBe(2100);
   });
 
   it('scrolls to the bottom again when the user sends a new message', () => {

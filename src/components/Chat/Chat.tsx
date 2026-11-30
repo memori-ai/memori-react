@@ -388,6 +388,8 @@ const Chat: React.FC<Props> = ({
     enteringMessageIndexRef.current =
       isHistoryView || isChatlogPanel || preview ? null : history.length - 1;
     if (history[history.length - 1].fromUser) {
+      // Il messaggio può arrivare anche dalla voce o dall'API, non solo dall'input della chat
+      isPinnedToBottomRef.current = true;
       replyStartIndexRef.current = null;
     } else if (
       replyStartIndexRef.current === null &&
@@ -718,12 +720,12 @@ const Chat: React.FC<Props> = ({
                 }-${message.timestamp}`}
               >
                 <div
-                  ref={el => {
-                    messageElementsRef.current[index] = el;
-                  }}
                 // style={{
                 //   marginBottom: index === history.length - 1 ? '24px' : 0,
                 // }}
+                  ref={el => {
+                    messageElementsRef.current[index] = el;
+                  }}
                 >
                   <ChatBubble
                     key={`chatbubble-${index}-${
