@@ -549,7 +549,7 @@ it('scrolls to the latest message when the jump-to-latest button is pressed', ()
   expect(content.scrollTop).toBe(1000);
 });
 
-it('scrolls to the latest message when the user sends, but not when a reply arrives', () => {
+function mockSpeechSynthesis() {
   Object.defineProperty(window, 'speechSynthesis', {
     configurable: true,
     value: { speak: jest.fn() },
@@ -560,6 +560,10 @@ it('scrolls to the latest message when the user sends, but not when a reply arri
       return {};
     },
   });
+}
+
+it('scrolls to the latest message when the user sends, but not when a reply arrives', () => {
+  mockSpeechSynthesis();
 
   const sendMessage = jest.fn();
   const { container, rerenderChat } = renderChat({
@@ -614,6 +618,7 @@ it('follows an incoming reply when the conversation is at the bottom', () => {
   mockChatOverflow(content, metrics);
   fireEvent.scroll(content);
 
+  jest.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(1000);
   metrics.scrollHeight = 1400;
   rerenderChat({
     history: [
@@ -627,6 +632,184 @@ it('follows an incoming reply when the conversation is at the bottom', () => {
   });
 
   expect(content.scrollTop).toBe(1400);
+});
+
+describe('incoming Agent reply taller than the chat', () => {
+  const agentReply = (text: string): Message => ({
+    text,
+    fromUser: false,
+    timestamp: FIXED_TEST_DATE.toISOString(),
+  });
+
+  it('stops at the start of the reply', () => {
+    const { container, rerenderChat } = renderChat();
+    const content = container.querySelector(
+      '.memori-chat--content'
+    ) as HTMLElement;
+    const metrics = { scrollHeight: 1000, clientHeight: 400, scrollTop: 600 };
+    mockChatOverflow(content, metrics);
+    fireEvent.scroll(content);
+
+    jest
+      .spyOn(HTMLElement.prototype, 'offsetTop', 'get')
+      .mockReturnValue(1000);
+    metrics.scrollHeight = 2000;
+    rerenderChat({ history: [...history, agentReply('A long reply')] });
+
+    expect(content.scrollTop).toBe(1000);
+  });
+
+  const mockResizeObserver = () => {
+    const resize = { notify: () => {} };
+    Object.defineProperty(window, 'ResizeObserver', {
+      configurable: true,
+      value: class {
+        constructor(callback: () => void) {
+          resize.notify = callback;
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    });
+    return resize;
+  };
+
+  it('stays at the start of a reply that ends just past the bottom', () => {
+    const resize = mockResizeObserver();
+    const { container, rerenderChat } = renderChat();
+    const content = container.querySelector(
+      '.memori-chat--content'
+    ) as HTMLElement;
+    const metrics = { scrollHeight: 1000, clientHeight: 400, scrollTop: 600 };
+    mockChatOverflow(content, metrics);
+    fireEvent.scroll(content);
+
+    jest
+      .spyOn(HTMLElement.prototype, 'offsetTop', 'get')
+      .mockReturnValue(1580);
+    metrics.scrollHeight = 2000;
+    rerenderChat({ history: [...history, agentReply('A long reply')] });
+    fireEvent.scroll(content);
+
+    metrics.scrollHeight = 2010;
+    resize.notify();
+    // @ts-expect-error jsdom non ha ResizeObserver: si rimuove il mock
+    delete window.ResizeObserver;
+
+    expect(content.scrollTop).toBe(1580);
+  });
+
+  it('follows the bottom when the user scrolled back down to a reply that arrived away from it', () => {
+    const resize = mockResizeObserver();
+    const { container, rerenderChat } = renderChat();
+    const content = container.querySelector(
+      '.memori-chat--content'
+    ) as HTMLElement;
+    const metrics = { scrollHeight: 1000, clientHeight: 400, scrollTop: 600 };
+    mockChatOverflow(content, metrics);
+    fireEvent.scroll(content);
+    content.scrollTop = 0;
+    fireEvent.scroll(content);
+
+    jest
+      .spyOn(HTMLElement.prototype, 'offsetTop', 'get')
+      .mockReturnValue(1000);
+    metrics.scrollHeight = 2000;
+    rerenderChat({ history: [...history, agentReply('A long reply')] });
+    content.scrollTop = 1600;
+    fireEvent.scroll(content);
+
+    metrics.scrollHeight = 2100;
+    resize.notify();
+    // @ts-expect-error jsdom non ha ResizeObserver: si rimuove il mock
+    delete window.ResizeObserver;
+
+    expect(content.scrollTop).toBe(2100);
+  });
+
+  it('keeps the reading position when content keeps loading', () => {
+    const resize = mockResizeObserver();
+    const { container, rerenderChat } = renderChat();
+    const content = container.querySelector(
+      '.memori-chat--content'
+    ) as HTMLElement;
+    const metrics = { scrollHeight: 1000, clientHeight: 400, scrollTop: 600 };
+    mockChatOverflow(content, metrics);
+    fireEvent.scroll(content);
+
+    jest
+      .spyOn(HTMLElement.prototype, 'offsetTop', 'get')
+      .mockReturnValue(1000);
+    metrics.scrollHeight = 2000;
+    const longReplyHistory = [...history, agentReply('A long reply')];
+    rerenderChat({ history: longReplyHistory });
+    fireEvent.scroll(content);
+    content.scrollTop = 1200;
+    fireEvent.scroll(content);
+
+    metrics.scrollHeight = 2500;
+    resize.notify();
+    // @ts-expect-error jsdom non ha ResizeObserver: si rimuove il mock
+    delete window.ResizeObserver;
+
+    expect(content.scrollTop).toBe(1200);
+  });
+
+  it('stops at the start of the first of several messages', () => {
+    const { container, rerenderChat } = renderChat();
+    const content = container.querySelector(
+      '.memori-chat--content'
+    ) as HTMLElement;
+    const metrics = { scrollHeight: 1000, clientHeight: 400, scrollTop: 600 };
+    mockChatOverflow(content, metrics);
+    fireEvent.scroll(content);
+
+    jest
+      .spyOn(HTMLElement.prototype, 'offsetTop', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.textContent?.includes('First message')) return 1000;
+        if (this.textContent?.includes('Second message')) return 1300;
+        return 0;
+      });
+    const firstMessage = agentReply('First message');
+    metrics.scrollHeight = 1300;
+    rerenderChat({ history: [...history, firstMessage] });
+    expect(content.scrollTop).toBe(1300);
+    fireEvent.scroll(content);
+
+    metrics.scrollHeight = 2000;
+    rerenderChat({
+      history: [...history, firstMessage, agentReply('Second message')],
+    });
+
+    expect(content.scrollTop).toBe(1000);
+  });
+
+  it('scrolls to the bottom again when the user sends a new message', () => {
+    mockSpeechSynthesis();
+    const { container, rerenderChat } = renderChat({ userMessage: 'hello' });
+    const content = container.querySelector(
+      '.memori-chat--content'
+    ) as HTMLElement;
+    const metrics = { scrollHeight: 1000, clientHeight: 400, scrollTop: 600 };
+    mockChatOverflow(content, metrics);
+    fireEvent.scroll(content);
+
+    jest
+      .spyOn(HTMLElement.prototype, 'offsetTop', 'get')
+      .mockReturnValue(1000);
+    metrics.scrollHeight = 2000;
+    rerenderChat({
+      userMessage: 'hello',
+      history: [...history, agentReply('A long reply')],
+    });
+    fireEvent.scroll(content);
+
+    fireEvent.click(screen.getByRole('button', { name: /send/i }));
+
+    expect(content.scrollTop).toBe(2000);
+  });
 });
 
 it('follows the typing indicator when the conversation is at the bottom', () => {
