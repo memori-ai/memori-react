@@ -1,5 +1,13 @@
 # Changelog
 
+## [9.2.3](https://github.com/memori-ai/memori-react/compare/v9.2.2...v9.2.3) (2026-12-01)
+
+
+### Bug Fixes
+
+* **chat:** follow user messages sent outside the chat input after a long reply ([b7ac8df](https://github.com/memori-ai/memori-react/commit/b7ac8df2d8f7d40ba186781191d380b0860bfc81))
+* **chat:** stop auto-scroll at the start of a long Agent reply ([aa6bc25](https://github.com/memori-ai/memori-react/commit/aa6bc2513819cf39a3768cd83a1b2d68a0d2e8d9))
+
 ## [9.2.2](https://github.com/memori-ai/memori-react/compare/v9.2.1...v9.2.2) (2026-11-27)
 
 
