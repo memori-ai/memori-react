@@ -958,12 +958,6 @@ DollarAmountsWithoutMathFormatting.args = {
   },
 };
 
-export const DollarAmountsWithMathFormatting = Template.bind({});
-DollarAmountsWithMathFormatting.args = {
-  ...DollarAmountsWithoutMathFormatting.args,
-  useMathFormatting: true,
-};
-
 export const ComplexMarkdownMath1 = Template.bind({});
 ComplexMarkdownMath1.args = {
   memori,

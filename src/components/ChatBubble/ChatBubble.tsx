@@ -314,17 +314,21 @@ const ChatBubble: React.FC<Props> = ({
     !message.fromUser && showFunctionCache && !!functionCacheData?.length;
 
   useLayoutEffect(() => {
-    if (!useMathFormatting || message.fromUser) return;
+    if (!useMathFormatting) return;
     const timer = setTimeout(() => {
-      const content = assistantContentRef.current;
-      if (!content || !window.MathJax?.typesetPromise) return;
+      const bubble = bubbleContainerRef.current;
+      if (!bubble || !window.MathJax?.typesetPromise) return;
+      const contents = Array.from(
+        bubble.querySelectorAll('.memori-chat--bubble-content')
+      );
+      if (!contents.length) return;
       try {
         // Salva la posizione di scroll corrente
-        const scrollContainer = content.closest('.memori-chat--history');
+        const scrollContainer = bubble.closest('.memori-chat--history');
         const currentScrollTop = scrollContainer?.scrollTop || 0;
         const currentScrollHeight = scrollContainer?.scrollHeight || 0;
 
-        window.MathJax.typesetPromise([content])
+        window.MathJax.typesetPromise(contents)
           .then(() => {
             // Ripristina la posizione di scroll dopo il rendering MathJax
             if (scrollContainer) {

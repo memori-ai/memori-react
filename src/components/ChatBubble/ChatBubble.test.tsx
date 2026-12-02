@@ -1113,4 +1113,24 @@ describe('math formatting', () => {
     expect(elements[0]).toBeInstanceOf(HTMLElement);
     expect(container.contains(elements[0])).toBe(true);
   });
+
+  it('typesets user messages when math formatting is on', () => {
+    const { container } = render(
+      <ChatBubble
+        memori={memori}
+        tenant={tenant}
+        sessionID={sessionID}
+        message={{ ...dollarMessage, fromUser: true, text: '$$x^2$$' }}
+        useMathFormatting
+      />
+    );
+    jest.runAllTimers();
+
+    expect(typesetPromise).toHaveBeenCalledTimes(1);
+    const [elements] = typesetPromise.mock.calls[0];
+    expect(elements.length).toBeGreaterThan(0);
+    elements.forEach((element: Element) =>
+      expect(container.contains(element)).toBe(true)
+    );
+  });
 });

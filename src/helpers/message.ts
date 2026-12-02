@@ -37,19 +37,17 @@ const baseMarkedOptions: MarkedExtension = {
   },
 };
 
-// Always configure marked with necessary extensions
-marked.use(baseMarkedOptions);
-marked.use(markedLinkifyIt());
-marked.use(markedExtendedTables());
-
-// KaTeX resta su un'istanza separata: sul marked globale resterebbe attivo
-// anche per i messaggi renderizzati senza formattazione matematica
-const mathMarked = new Marked(
+const baseMarkedExtensions = () => [
   baseMarkedOptions,
   markedLinkifyIt(),
   markedExtendedTables(),
-  markedKatex({})
-);
+];
+
+marked.use(...baseMarkedExtensions());
+
+// KaTeX resta su un'istanza separata: sul marked globale resterebbe attivo
+// anche per i messaggi renderizzati senza formattazione matematica
+const mathMarked = new Marked(...baseMarkedExtensions(), markedKatex({}));
 
 export const stripAttachmentTags = (value: string) =>
   value
