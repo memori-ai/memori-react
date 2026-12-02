@@ -1062,3 +1062,55 @@ it('renders ChatBubble with instruction proposals unchanged', () => {
   );
   expect(container).toMatchSnapshot();
 });
+
+describe('math formatting', () => {
+  const dollarMessage = {
+    fromUser: false,
+    initial: false,
+    text: 'Exam: $445 for the exam alone, $395 for the course',
+  };
+  const typesetPromise = window.MathJax!.typesetPromise as jest.Mock;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    typesetPromise.mockClear();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('does not typeset the message when math formatting is off', () => {
+    render(
+      <ChatBubble
+        memori={memori}
+        tenant={tenant}
+        sessionID={sessionID}
+        message={dollarMessage}
+        useMathFormatting={false}
+      />
+    );
+    jest.runAllTimers();
+
+    expect(typesetPromise).not.toHaveBeenCalled();
+  });
+
+  it('typesets only its own content when math formatting is on', () => {
+    const { container } = render(
+      <ChatBubble
+        memori={memori}
+        tenant={tenant}
+        sessionID={sessionID}
+        message={{ ...dollarMessage, text: '$$x^2$$' }}
+        useMathFormatting
+      />
+    );
+    jest.runAllTimers();
+
+    expect(typesetPromise).toHaveBeenCalledTimes(1);
+    const [elements] = typesetPromise.mock.calls[0];
+    expect(elements).toHaveLength(1);
+    expect(elements[0]).toBeInstanceOf(HTMLElement);
+    expect(container.contains(elements[0])).toBe(true);
+  });
+});

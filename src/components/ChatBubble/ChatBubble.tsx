@@ -106,7 +106,6 @@ const GeneratedByAIMark: React.FC<{
   );
 };
 
-// Always import and load MathJax
 import { installMathJax } from '../../helpers/utils';
 import MediaWidget from '../MediaWidget/MediaWidget';
 import { Props as MediaWidgetProps } from '../MediaWidget/MediaWidget';
@@ -115,7 +114,7 @@ import { Props as MediaWidgetProps } from '../MediaWidget/MediaWidget';
 declare global {
   interface Window {
     MathJax?: {
-      typesetPromise?: (elements: string[]) => Promise<void>;
+      typesetPromise?: (elements: (string | Element)[]) => Promise<void>;
     };
   }
 }
@@ -235,12 +234,11 @@ const ChatBubble: React.FC<Props> = ({
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [addonOpen]);
 
-  // Initialize MathJax on component mount
   useEffect(() => {
-    if (typeof window !== 'undefined' && !window.MathJax) {
+    if (useMathFormatting && typeof window !== 'undefined' && !window.MathJax) {
       installMathJax();
     }
-  }, []);
+  }, [useMathFormatting]);
 
   // Clean text by removing attachment blocks before rendering
   const cleanText = stripAttachmentTags(message.translatedText || message.text);
@@ -316,45 +314,33 @@ const ChatBubble: React.FC<Props> = ({
     !message.fromUser && showFunctionCache && !!functionCacheData?.length;
 
   useLayoutEffect(() => {
-    if (typeof window !== 'undefined' && !message.fromUser) {
-      const timer = setTimeout(() => {
-        if (window.MathJax && window.MathJax.typesetPromise) {
-          try {
-            const elements = document.querySelectorAll(
-              '.memori-chat--bubble-content'
-            );
-            if (elements.length > 0) {
-              // Salva la posizione di scroll corrente
-              const scrollContainer = document.querySelector(
-                '.memori-chat--history'
-              );
-              const currentScrollTop = scrollContainer?.scrollTop || 0;
-              const currentScrollHeight = scrollContainer?.scrollHeight || 0;
+    if (!useMathFormatting || message.fromUser) return;
+    const timer = setTimeout(() => {
+      const content = assistantContentRef.current;
+      if (!content || !window.MathJax?.typesetPromise) return;
+      try {
+        // Salva la posizione di scroll corrente
+        const scrollContainer = content.closest('.memori-chat--history');
+        const currentScrollTop = scrollContainer?.scrollTop || 0;
+        const currentScrollHeight = scrollContainer?.scrollHeight || 0;
 
-              window.MathJax.typesetPromise(['.memori-chat--bubble-content'])
-                .then(() => {
-                  // Ripristina la posizione di scroll dopo il rendering MathJax
-                  if (scrollContainer) {
-                    const newScrollHeight = scrollContainer.scrollHeight;
-                    const heightDifference =
-                      newScrollHeight - currentScrollHeight;
-                    scrollContainer.scrollTop =
-                      currentScrollTop + heightDifference;
-                  }
-                })
-                .catch(err =>
-                  console.error('MathJax typesetting failed:', err)
-                );
+        window.MathJax.typesetPromise([content])
+          .then(() => {
+            // Ripristina la posizione di scroll dopo il rendering MathJax
+            if (scrollContainer) {
+              const newScrollHeight = scrollContainer.scrollHeight;
+              const heightDifference = newScrollHeight - currentScrollHeight;
+              scrollContainer.scrollTop = currentScrollTop + heightDifference;
             }
-          } catch (error) {
-            console.error('Error during MathJax typesetting:', error);
-          }
-        }
-      }, 100);
+          })
+          .catch(err => console.error('MathJax typesetting failed:', err));
+      } catch (error) {
+        console.error('Error during MathJax typesetting:', error);
+      }
+    }, 100);
 
-      return () => clearTimeout(timer);
-    }
-  }, [cleanText, message.fromUser, renderedText]);
+    return () => clearTimeout(timer);
+  }, [cleanText, message.fromUser, renderedText, useMathFormatting]);
 
   useEffect(() => {
     if (message.fromUser || !assistantContentRef.current) return;

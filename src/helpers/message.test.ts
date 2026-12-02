@@ -32,6 +32,37 @@ describe('renderMsg', () => {
     );
   });
 
+  it('keeps dollar amounts as text when math formatting is off, even after a message rendered with it on', () => {
+    renderMsg('$$x^2$$', true, 'Reasoning...', false);
+
+    const result = renderMsg(
+      'Set $HOME$ first, then pay $5 and $10',
+      false,
+      'Reasoning...',
+      false
+    );
+
+    expect(result.text).not.toMatch(/katex/);
+    expect(result.text).toBe('<p>Set $HOME$ first, then pay $5 and $10</p>');
+  });
+
+  it('leaves math-like words untouched when math formatting is off', () => {
+    const result = renderMsg(
+      'Price (in $): see the cdot field',
+      false,
+      'Reasoning...',
+      false
+    );
+
+    expect(result.text).toBe('<p>Price (in $): see the cdot field</p>');
+  });
+
+  it('typesets formulas when math formatting is on', () => {
+    const result = renderMsg('$$x^2$$', true, 'Reasoning...', false);
+
+    expect(result.text).toMatch(/katex/);
+  });
+
   it('strips onerror from XSS img payload in rendered output', () => {
     const payload =
       '<img src="immagine-inesistente.jpg" onerror="alert(\'XSS Eseguito!\')">';
