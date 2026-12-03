@@ -643,7 +643,7 @@ const MemoriWidget = ({
   headerExtraActions,
   userAvatar,
   __WEBCOMPONENT__ = false,
-  useMathFormatting = false,
+  useMathFormatting,
   autoStart = false,
   applyVarsToRoot = false,
   showFunctionCache = false,

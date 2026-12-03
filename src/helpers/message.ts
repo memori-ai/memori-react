@@ -1,4 +1,4 @@
-import { marked } from 'marked';
+import { Marked, marked, type MarkedExtension } from 'marked';
 import DOMPurify from 'dompurify';
 import { MAX_MSG_CHARS, MAX_MSG_WORDS } from './constants';
 import { cleanUrl, stripOutputTags } from './utils';
@@ -6,8 +6,7 @@ import markedLinkifyIt from 'marked-linkify-it';
 import markedKatex from 'marked-katex-extension';
 import markedExtendedTables from './markedExtendedTables';
 
-// Always configure marked with necessary extensions
-marked.use({
+const baseMarkedOptions: MarkedExtension = {
   async: false,
   gfm: true,
   breaks: true,
@@ -36,10 +35,19 @@ marked.use({
       return out;
     },
   },
-});
+};
 
-marked.use(markedLinkifyIt());
-marked.use(markedExtendedTables());
+const baseMarkedExtensions = () => [
+  baseMarkedOptions,
+  markedLinkifyIt(),
+  markedExtendedTables(),
+];
+
+marked.use(...baseMarkedExtensions());
+
+// KaTeX resta su un'istanza separata: sul marked globale resterebbe attivo
+// anche per i messaggi renderizzati senza formattazione matematica
+const mathMarked = new Marked(...baseMarkedExtensions(), markedKatex({}));
 
 export const stripAttachmentTags = (value: string) =>
   value
@@ -130,19 +138,18 @@ export const renderMsg = (
         /<output\s+class\s*=\s*["\']memori-artifact-update["\'][^>]*>([\s\S]*?)(?:<\/output>|$)/gi,
         ''
       )
-      .replaceAll(/```markdown([^```]+)```/g, '$1')
-      .replaceAll('($', '( $')
-      .replaceAll(':$', ': $')
-      .replaceAll('\frac', '\\frac')
-      .replaceAll('\beta', '\\beta')
-      .replaceAll('cdot', '\\cdot');
+      .replaceAll(/```markdown([^```]+)```/g, '$1');
 
     preprocessedText = stripAttachmentTags(preprocessedText);
 
     // Correzione dei delimitatori LaTeX inconsistenti
     if (useMathFormatting) {
-      // Abilita il supporto per KaTeX
-      marked.use(markedKatex({}));
+      preprocessedText = preprocessedText
+        .replaceAll('($', '( $')
+        .replaceAll(':$', ': $')
+        .replaceAll('\frac', '\\frac')
+        .replaceAll('\beta', '\\beta')
+        .replaceAll('cdot', '\\cdot');
 
       // Normalizza tutti i delimitatori LaTeX per equazioni su linea separata
       // Da \\[ ... \\] o \\[ ... ] a $$ ... $$
@@ -191,7 +198,10 @@ export const renderMsg = (
     );
 
     // Ora procedi con il parsing markdown
-    let parsedText = marked.parse(preprocessedText).toString().trim();
+    let parsedText = (useMathFormatting ? mathMarked : marked)
+      .parse(preprocessedText)
+      .toString()
+      .trim();
 
     // Restore output tags from placeholders (after markdown processing)
     outputTags.forEach((tag, index) => {
