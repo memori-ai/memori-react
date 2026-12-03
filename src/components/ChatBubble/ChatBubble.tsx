@@ -261,8 +261,7 @@ const ChatBubble: React.FC<Props> = ({
             reasoningExtract.remaining,
             useMathFormatting,
             reasoningLabel,
-            false,
-            { plainTextIfLong: true }
+            false
           ).text,
     [
       message.fromUser,

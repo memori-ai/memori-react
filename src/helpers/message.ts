@@ -1,12 +1,7 @@
 import { Marked, marked, type MarkedExtension } from 'marked';
 import DOMPurify from 'dompurify';
 import { MAX_MSG_CHARS, MAX_MSG_WORDS } from './constants';
-import {
-  cleanUrl,
-  escapeHTML,
-  stripOutputTags,
-  stripReasoningTags,
-} from './utils';
+import { cleanUrl, stripOutputTags } from './utils';
 import markedKatex from 'marked-katex-extension';
 import markedExtendedTables from './markedExtendedTables';
 
@@ -41,10 +36,7 @@ const baseMarkedOptions: MarkedExtension = {
   },
 };
 
-const baseMarkedExtensions = () => [
-  baseMarkedOptions,
-  markedExtendedTables(),
-];
+const baseMarkedExtensions = () => [baseMarkedOptions, markedExtendedTables()];
 
 marked.use(...baseMarkedExtensions());
 
@@ -64,10 +56,6 @@ const BARE_DOMAIN_RE = new RegExp(
   'gi'
 );
 const NO_LINKIFY_SELECTOR = 'a, code, pre, output, .katex';
-
-// Oltre questa lunghezza, con plainTextIfLong, il testo non passa dal parser
-// markdown: difesa contro parser o estensioni con costo super-lineare
-export const MAX_MARKDOWN_CHARS = 20_000;
 
 const linkifyBareDomains = (fragment: DocumentFragment) => {
   const doc = fragment.ownerDocument;
@@ -174,19 +162,11 @@ export const renderMsg = (
   text: string,
   useMathFormatting = false,
   reasoningText = 'Reasoning...',
-  showReasoning: boolean,
-  { plainTextIfLong = false }: { plainTextIfLong?: boolean } = {}
+  showReasoning: boolean
 ): {
   text: string;
 } => {
   try {
-    if (plainTextIfLong && text.length > MAX_MARKDOWN_CHARS) {
-      const plainText = stripOutputTags(
-        stripReasoningTags(stripAttachmentTags(text.trim()))
-      );
-      return { text: `<p>${escapeHTML(plainText).replace(/\n/g, '<br>')}</p>` };
-    }
-
     // Preprocessing del testo per gestire i delimitatori LaTeX
     let preprocessedText = text
       .trim()
