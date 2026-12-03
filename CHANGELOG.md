@@ -1,5 +1,20 @@
 # Changelog
 
+## [9.2.4](https://github.com/memori-ai/memori-react/compare/v9.2.3...v9.2.4) (2026-12-03)
+
+
+### Bug Fixes
+
+* **chat:** keep raw markdown in long plain text and skip formulas ([7bf4c6f](https://github.com/memori-ai/memori-react/commit/7bf4c6f65a642449555a333bf78c4809ec70efd2))
+* **chat:** render math only when math formatting is enabled ([ce9ea9a](https://github.com/memori-ai/memori-react/commit/ce9ea9a480f4af38c692cd8ac9d9c779ffb3f878))
+* **chat:** render very long messages without freezing the browser ([5ab0ccf](https://github.com/memori-ai/memori-react/commit/5ab0ccf7d1a8ac1fcfdd077be6fa260e6fb998e1))
+* **chat:** typeset user bubbles too and share marked extensions ([983dbdd](https://github.com/memori-ai/memori-react/commit/983dbdd4b6f546926ff7488baff69d044b525a2a))
+
+
+### Changes
+
+* **chat:** remove the plain-text fallback for long messages ([60dab17](https://github.com/memori-ai/memori-react/commit/60dab1752b0f76074c163eba165e23611cfeb1b0))
+
 ## [9.2.3](https://github.com/memori-ai/memori-react/compare/v9.2.2...v9.2.3) (2026-12-01)
 
 
