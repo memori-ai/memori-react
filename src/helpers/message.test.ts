@@ -1,4 +1,5 @@
 import {
+  MAX_MARKDOWN_CHARS,
   renderMsg,
   sanitizeMsg,
   stripAttachmentTags,
@@ -61,6 +62,109 @@ describe('renderMsg', () => {
     const result = renderMsg('$$x^2$$', true, 'Reasoning...', false);
 
     expect(result.text).toMatch(/katex/);
+  });
+
+  it('renders a ~64 KB escaped JSON message with source code in well under a second', () => {
+    const pythonLine =
+      'def save_skill(skill_name, file_path):\\n    with open(file_path, \\"r\\") as f:\\n        return {\\"skill_name\\": skill_name, \\"content\\": f.read()}\\n';
+    const source = pythonLine.repeat(250);
+    const logo = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk_+M/'.repeat(
+      400
+    );
+    const message = `DEAL-2026-0019: secondo check\n\n{\"tool\": \"skill_save\", \"args\": {\"file\": \"genera.py\", \"source\": \"${source}\", \"logo\": \"${logo}\"}}`;
+    expect(message.length).toBeGreaterThan(60_000);
+
+    const start = performance.now();
+    renderMsg(message, false, 'Reasoning...', false);
+    const elapsed = performance.now() - start;
+
+    expect(elapsed).toBeLessThan(1000);
+  });
+
+  it('links URLs with a scheme, www. addresses and emails', () => {
+    const result = renderMsg(
+      'See https://example.shop/path, www.example.org and info@memori.ai',
+      false,
+      'Reasoning...',
+      false
+    );
+
+    expect(result.text).toContain('<a href="https://example.shop/path"');
+    expect(result.text).toContain('<a href="http://www.example.org"');
+    expect(result.text).toContain('<a href="mailto:info@memori.ai"');
+  });
+
+  it('links bare domains with a common TLD', () => {
+    const result = renderMsg(
+      'Visit memori.ai or aisuru.com/docs.',
+      false,
+      'Reasoning...',
+      false
+    );
+
+    expect(result.text).toBe(
+      '<p>Visit <a href="https://memori.ai" target="_blank" rel="noopener noreferrer">memori.ai</a> or <a href="https://aisuru.com/docs" target="_blank" rel="noopener noreferrer">aisuru.com/docs</a>.</p>'
+    );
+  });
+
+  it.each([
+    'Run genera.py now',
+    'Read SKILL.md first',
+    'Open cg_academy.py',
+    'Pay with Ri.Ba',
+    'Version 1.2.it is out',
+    'Mail michele.parigi@memori.ai',
+    'Edit src/memori.ai/config',
+    'Use `memori.ai` here',
+    '```\nfetch("aisuru.com/docs")\n```',
+  ])('does not link file names, versions or code: %s', text => {
+    const result = renderMsg(text, false, 'Reasoning...', false);
+
+    expect(result.text).not.toMatch(/<a href="https:\/\//);
+  });
+
+  it('does not link domains inside formulas', () => {
+    const result = renderMsg(
+      '$$\\text{memori.ai}$$',
+      true,
+      'Reasoning...',
+      false
+    );
+
+    expect(result.text).toMatch(/katex/);
+    expect(result.text).not.toMatch(/<a href="https:\/\//);
+  });
+
+  it('renders very long text as escaped plain text when asked to', () => {
+    const text = `**Title**\n<img src="x" onerror="alert(1)">\n${'a'.repeat(MAX_MARKDOWN_CHARS)}`;
+
+    const result = renderMsg(text, false, 'Reasoning...', false, {
+      plainTextIfLong: true,
+    });
+
+    expect(result.text).toBe(
+      `<p>**Title**<br>&lt;img src="x" onerror="alert(1)"&gt;<br>${'a'.repeat(MAX_MARKDOWN_CHARS)}</p>`
+    );
+  });
+
+  it('shows markdown links as typed in very long plain text', () => {
+    const text = `See [docs](https://aisuru.com/docs)\n${'a'.repeat(MAX_MARKDOWN_CHARS)}`;
+
+    const result = renderMsg(text, false, 'Reasoning...', false, {
+      plainTextIfLong: true,
+    });
+
+    expect(result.text).toBe(
+      `<p>See [docs](https://aisuru.com/docs)<br>${'a'.repeat(MAX_MARKDOWN_CHARS)}</p>`
+    );
+  });
+
+  it('keeps markdown for very long text by default', () => {
+    const text = `**Title**\n\n${'a'.repeat(MAX_MARKDOWN_CHARS)}`;
+
+    const result = renderMsg(text, false, 'Reasoning...', false);
+
+    expect(result.text).toContain('<strong>Title</strong>');
   });
 
   it('strips onerror from XSS img payload in rendered output', () => {
