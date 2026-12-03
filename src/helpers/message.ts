@@ -1,8 +1,7 @@
 import { Marked, marked, type MarkedExtension } from 'marked';
 import DOMPurify from 'dompurify';
 import { MAX_MSG_CHARS, MAX_MSG_WORDS } from './constants';
-import { cleanUrl, stripOutputTags } from './utils';
-import markedLinkifyIt from 'marked-linkify-it';
+import { cleanUrl, escapeHTML, stripOutputTags } from './utils';
 import markedKatex from 'marked-katex-extension';
 import markedExtendedTables from './markedExtendedTables';
 
@@ -39,7 +38,6 @@ const baseMarkedOptions: MarkedExtension = {
 
 const baseMarkedExtensions = () => [
   baseMarkedOptions,
-  markedLinkifyIt(),
   markedExtendedTables(),
 ];
 
@@ -48,6 +46,76 @@ marked.use(...baseMarkedExtensions());
 // KaTeX resta su un'istanza separata: sul marked globale resterebbe attivo
 // anche per i messaggi renderizzati senza formattazione matematica
 const mathMarked = new Marked(...baseMarkedExtensions(), markedKatex({}));
+
+// Domini senza schema: solo TLD in elenco, così nomi di file come genera.py o
+// SKILL.md non diventano link. Gli URL con https:// o www. li gestisce marked.
+const BARE_DOMAIN_TLDS =
+  'com|it|ai|org|net|io|eu|app|dev|co|info|biz|uk|de|fr|es|ch';
+const DOMAIN_LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
+// Il carattere precedente esclude cg_academy.py, la parte dopo @ delle email e
+// i percorsi; l'etichetta prima del TLD deve contenere una lettera (no 1.2.it)
+const BARE_DOMAIN_RE = new RegExp(
+  `(^|[^\\w.@/-])((?:${DOMAIN_LABEL}\\.)*(?=[a-z0-9-]*[a-z])${DOMAIN_LABEL}\\.(?:${BARE_DOMAIN_TLDS})(?![\\w-]|\\.[a-z0-9])(?:/[^\\s<]*[^\\s<.,;:!?)\\]'"])?)`,
+  'gi'
+);
+const NO_LINKIFY_SELECTOR = 'a, code, pre, output';
+
+// Oltre questa lunghezza, con plainTextIfLong, il testo non passa dal parser
+// markdown: difesa contro parser o estensioni con costo super-lineare
+export const MAX_MARKDOWN_CHARS = 20_000;
+
+const linkifyBareDomains = (fragment: DocumentFragment) => {
+  const doc = fragment.ownerDocument;
+  const walker = doc.createTreeWalker(fragment, NodeFilter.SHOW_TEXT);
+  const textNodes: Text[] = [];
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text;
+    if (!node.parentElement?.closest(NO_LINKIFY_SELECTOR)) {
+      textNodes.push(node);
+    }
+  }
+
+  textNodes.forEach(node => {
+    const value = node.data;
+    BARE_DOMAIN_RE.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    let lastIndex = 0;
+    let replacement: DocumentFragment | null = null;
+
+    while ((match = BARE_DOMAIN_RE.exec(value)) !== null) {
+      const domain = match[2];
+      const href = cleanUrl(`https://${domain}`);
+      if (href === null) continue;
+
+      const domainStart = match.index + match[1].length;
+      replacement ??= doc.createDocumentFragment();
+      replacement.append(value.slice(lastIndex, domainStart));
+      const link = doc.createElement('a');
+      link.setAttribute('href', href);
+      link.setAttribute('target', '_blank');
+      link.setAttribute('rel', 'noopener noreferrer');
+      link.textContent = domain;
+      replacement.append(link);
+      lastIndex = domainStart + domain.length;
+    }
+
+    if (replacement) {
+      replacement.append(value.slice(lastIndex));
+      node.replaceWith(replacement);
+    }
+  });
+};
+
+const sanitizeAndLinkify = (html: string) => {
+  const fragment = DOMPurify.sanitize(html, {
+    ADD_ATTR: ['target'],
+    RETURN_DOM_FRAGMENT: true,
+  });
+  linkifyBareDomains(fragment);
+  const container = fragment.ownerDocument.createElement('div');
+  container.append(fragment);
+  return container.innerHTML;
+};
 
 export const stripAttachmentTags = (value: string) =>
   value
@@ -101,7 +169,8 @@ export const renderMsg = (
   text: string,
   useMathFormatting = false,
   reasoningText = 'Reasoning...',
-  showReasoning: boolean
+  showReasoning: boolean,
+  { plainTextIfLong = false }: { plainTextIfLong?: boolean } = {}
 ): {
   text: string;
 } => {
@@ -141,6 +210,14 @@ export const renderMsg = (
       .replaceAll(/```markdown([^```]+)```/g, '$1');
 
     preprocessedText = stripAttachmentTags(preprocessedText);
+
+    if (plainTextIfLong && preprocessedText.length > MAX_MARKDOWN_CHARS) {
+      const plainHtml = escapeHTML(stripOutputTags(preprocessedText)).replace(
+        /\n/g,
+        '<br>'
+      );
+      return { text: `<p>${plainHtml}</p>` };
+    }
 
     // Correzione dei delimitatori LaTeX inconsistenti
     if (useMathFormatting) {
@@ -211,10 +288,7 @@ export const renderMsg = (
       );
     });
 
-    // Sanitize HTML
-    parsedText = DOMPurify.sanitize(parsedText, {
-      ADD_ATTR: ['target'],
-    });
+    parsedText = sanitizeAndLinkify(parsedText);
 
     // Clean up final text
     const finalText = parsedText

@@ -2,6 +2,7 @@ import React, {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -251,11 +252,25 @@ const ChatBubble: React.FC<Props> = ({
         hasReasoning: false,
       }
     : extractReasoning(cleanText);
-  const { text: renderedText } = renderMsg(
-    reasoningExtract.remaining,
-    useMathFormatting,
-    t('reasoning') || 'Reasoning...',
-    false
+  const reasoningLabel = t('reasoning') || 'Reasoning...';
+  // Le bolle utente mostrano il testo così com'è: il markdown non serve
+  const renderedText = useMemo(
+    () =>
+      message.fromUser
+        ? ''
+        : renderMsg(
+            reasoningExtract.remaining,
+            useMathFormatting,
+            reasoningLabel,
+            false,
+            { plainTextIfLong: true }
+          ).text,
+    [
+      message.fromUser,
+      reasoningExtract.remaining,
+      useMathFormatting,
+      reasoningLabel,
+    ]
   );
   // User bubbles stay plain text (exact typed content); only assistant uses markdown HTML.
   const plainText = message.fromUser
