@@ -1,4 +1,5 @@
 import {
+  MAX_MARKDOWN_CHARS,
   renderMsg,
   sanitizeMsg,
   stripAttachmentTags,
@@ -122,20 +123,44 @@ describe('renderMsg', () => {
     expect(result.text).not.toMatch(/<a href="https:\/\//);
   });
 
+  it('does not link domains inside formulas', () => {
+    const result = renderMsg(
+      '$$\\text{memori.ai}$$',
+      true,
+      'Reasoning...',
+      false
+    );
+
+    expect(result.text).toMatch(/katex/);
+    expect(result.text).not.toMatch(/<a href="https:\/\//);
+  });
+
   it('renders very long text as escaped plain text when asked to', () => {
-    const text = `**Title**\n<img src="x" onerror="alert(1)">\n${'a'.repeat(25_000)}`;
+    const text = `**Title**\n<img src="x" onerror="alert(1)">\n${'a'.repeat(MAX_MARKDOWN_CHARS)}`;
 
     const result = renderMsg(text, false, 'Reasoning...', false, {
       plainTextIfLong: true,
     });
 
     expect(result.text).toBe(
-      `<p>**Title**<br>&lt;img src="x" onerror="alert(1)"&gt;<br>${'a'.repeat(25_000)}</p>`
+      `<p>**Title**<br>&lt;img src="x" onerror="alert(1)"&gt;<br>${'a'.repeat(MAX_MARKDOWN_CHARS)}</p>`
+    );
+  });
+
+  it('shows markdown links as typed in very long plain text', () => {
+    const text = `See [docs](https://aisuru.com/docs)\n${'a'.repeat(MAX_MARKDOWN_CHARS)}`;
+
+    const result = renderMsg(text, false, 'Reasoning...', false, {
+      plainTextIfLong: true,
+    });
+
+    expect(result.text).toBe(
+      `<p>See [docs](https://aisuru.com/docs)<br>${'a'.repeat(MAX_MARKDOWN_CHARS)}</p>`
     );
   });
 
   it('keeps markdown for very long text by default', () => {
-    const text = `**Title**\n\n${'a'.repeat(25_000)}`;
+    const text = `**Title**\n\n${'a'.repeat(MAX_MARKDOWN_CHARS)}`;
 
     const result = renderMsg(text, false, 'Reasoning...', false);
 

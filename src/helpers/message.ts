@@ -1,7 +1,12 @@
 import { Marked, marked, type MarkedExtension } from 'marked';
 import DOMPurify from 'dompurify';
 import { MAX_MSG_CHARS, MAX_MSG_WORDS } from './constants';
-import { cleanUrl, escapeHTML, stripOutputTags } from './utils';
+import {
+  cleanUrl,
+  escapeHTML,
+  stripOutputTags,
+  stripReasoningTags,
+} from './utils';
 import markedKatex from 'marked-katex-extension';
 import markedExtendedTables from './markedExtendedTables';
 
@@ -58,7 +63,7 @@ const BARE_DOMAIN_RE = new RegExp(
   `(^|[^\\w.@/-])((?:${DOMAIN_LABEL}\\.)*(?=[a-z0-9-]*[a-z])${DOMAIN_LABEL}\\.(?:${BARE_DOMAIN_TLDS})(?![\\w-]|\\.[a-z0-9])(?:/[^\\s<]*[^\\s<.,;:!?)\\]'"])?)`,
   'gi'
 );
-const NO_LINKIFY_SELECTOR = 'a, code, pre, output';
+const NO_LINKIFY_SELECTOR = 'a, code, pre, output, .katex';
 
 // Oltre questa lunghezza, con plainTextIfLong, il testo non passa dal parser
 // markdown: difesa contro parser o estensioni con costo super-lineare
@@ -175,6 +180,13 @@ export const renderMsg = (
   text: string;
 } => {
   try {
+    if (plainTextIfLong && text.length > MAX_MARKDOWN_CHARS) {
+      const plainText = stripOutputTags(
+        stripReasoningTags(stripAttachmentTags(text.trim()))
+      );
+      return { text: `<p>${escapeHTML(plainText).replace(/\n/g, '<br>')}</p>` };
+    }
+
     // Preprocessing del testo per gestire i delimitatori LaTeX
     let preprocessedText = text
       .trim()
@@ -210,14 +222,6 @@ export const renderMsg = (
       .replaceAll(/```markdown([^```]+)```/g, '$1');
 
     preprocessedText = stripAttachmentTags(preprocessedText);
-
-    if (plainTextIfLong && preprocessedText.length > MAX_MARKDOWN_CHARS) {
-      const plainHtml = escapeHTML(stripOutputTags(preprocessedText)).replace(
-        /\n/g,
-        '<br>'
-      );
-      return { text: `<p>${plainHtml}</p>` };
-    }
 
     // Correzione dei delimitatori LaTeX inconsistenti
     if (useMathFormatting) {

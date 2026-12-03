@@ -253,7 +253,6 @@ const ChatBubble: React.FC<Props> = ({
       }
     : extractReasoning(cleanText);
   const reasoningLabel = t('reasoning') || 'Reasoning...';
-  // Le bolle utente mostrano il testo così com'è: il markdown non serve
   const renderedText = useMemo(
     () =>
       message.fromUser
