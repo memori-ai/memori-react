@@ -176,6 +176,9 @@
         --memori-primary-disabled: color-mix(in oklch, var(--memori-primary), transparent 60%);
         --memori-primary-subtle: color-mix(in oklch, var(--memori-primary), white 88%);
         --memori-primary-subtle-hover: color-mix(in oklch, var(--memori-primary), white 78%);
+        --memori-primary-text: var(--memori-primary);
+        --memori-primary-text-hover: var(--memori-primary-hover);
+        --memori-primary-text-active: var(--memori-primary-active);
         --memori-primary-alpha: color-mix(in oklch, var(--memori-primary) 15%, transparent);
         --memori-border-primary: color-mix(in oklch, var(--memori-primary), transparent 70%);
         --memori-border-primary-hover: color-mix(in oklch, var(--memori-primary), transparent 50%);
@@ -221,6 +224,9 @@
         --memori-primary-disabled: color-mix(in oklch, var(--memori-primary), transparent 55%);
         --memori-primary-subtle: color-mix(in oklch, var(--memori-primary), black 72%);
         --memori-primary-subtle-hover: color-mix(in oklch, var(--memori-primary), black 62%);
+        --memori-primary-text: color-mix(in oklch, var(--memori-primary), white 45%);
+        --memori-primary-text-hover: color-mix(in oklch, var(--memori-primary), white 55%);
+        --memori-primary-text-active: color-mix(in oklch, var(--memori-primary), white 62%);
         --memori-primary-alpha: color-mix(in oklch, var(--memori-primary) 22%, transparent);
         --memori-border-primary: color-mix(in oklch, var(--memori-primary), transparent 45%);
         --memori-border-primary-hover: color-mix(in oklch, var(--memori-primary), transparent 30%);

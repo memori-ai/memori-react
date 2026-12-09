@@ -29,6 +29,9 @@ describe('brand token cascade (styles.css)', () => {
     expect(lightBlock).toMatch(/--memori-primary-disabled\s*:/);
     expect(lightBlock).toMatch(/--memori-primary-hover\s*:/);
     expect(lightBlock).toMatch(/--memori-primary-subtle\s*:/);
+    expect(lightBlock).toMatch(/--memori-primary-text\s*:\s*var\(--memori-primary\)/);
+    expect(lightBlock).toMatch(/--memori-primary-text-hover\s*:\s*var\(--memori-primary-hover\)/);
+    expect(lightBlock).toMatch(/--memori-primary-text-active\s*:\s*var\(--memori-primary-active\)/);
     expect(lightBlock).toMatch(/--memori-border-primary\s*:/);
     expect(lightBlock).toMatch(
       /--memori-primary-disabled\s*:\s*color-mix\(in oklch,\s*var\(--memori-primary\)/
@@ -67,6 +70,15 @@ describe('brand token cascade (styles.css)', () => {
     expect(darkBlock).toBeDefined();
     expect(darkBlock).toMatch(/--memori-primary-disabled\s*:/);
     expect(darkBlock).toMatch(/--memori-primary-hover\s*:/);
+    expect(darkBlock).toMatch(
+      /--memori-primary-text\s*:\s*color-mix\(in oklch,\s*var\(--memori-primary\),\s*white 45%\)/
+    );
+    expect(darkBlock).toMatch(
+      /--memori-primary-text-hover\s*:\s*color-mix\(in oklch,\s*var\(--memori-primary\),\s*white 55%\)/
+    );
+    expect(darkBlock).toMatch(
+      /--memori-primary-text-active\s*:\s*color-mix\(in oklch,\s*var\(--memori-primary\),\s*white 62%\)/
+    );
     expect(darkBlock).toMatch(
       /--memori-primary-disabled\s*:\s*color-mix\(in oklch,\s*var\(--memori-primary\)/
     );
