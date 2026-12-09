@@ -1,5 +1,13 @@
 # Changelog
 
+## [9.2.5](https://github.com/memori-ai/memori-react/compare/v9.2.4...v9.2.5) (2026-12-09)
+
+
+### Maintenance
+
+* update [@memori](https://github.com/memori).ai/ui to version 2.1.0 in package.json and yarn.lock ([e7fd547](https://github.com/memori-ai/memori-react/commit/e7fd5470a6f2877a0fbf491384d4cc26ea76f08d))
+* update dompurify to version 3.5.0 in package.json and yarn.lock ([de3a65e](https://github.com/memori-ai/memori-react/commit/de3a65e21d1a216bfb1cb6593cd9e475995bac81))
+
 ## [9.2.4](https://github.com/memori-ai/memori-react/compare/v9.2.3...v9.2.4) (2026-12-03)
 
 
