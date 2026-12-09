@@ -3781,7 +3781,7 @@ __metadata:
     "@commitlint/cli": 17.3.0
     "@commitlint/config-conventional": 17.3.0
     "@memori.ai/memori-api-client": 6.28.0
-    "@memori.ai/ui": 2.0.7
+    "@memori.ai/ui": 2.1.0
     "@nats-io/jetstream": ^3.4.0
     "@nats-io/nats-core": ^3.4.0
     "@react-three/drei": 8.20.2
@@ -3869,9 +3869,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@memori.ai/ui@npm:2.0.7":
-  version: 2.0.7
-  resolution: "@memori.ai/ui@npm:2.0.7"
+"@memori.ai/ui@npm:2.1.0":
+  version: 2.1.0
+  resolution: "@memori.ai/ui@npm:2.1.0"
   dependencies:
     "@base-ui/react": ^1.9.0
     "@tanstack/react-table": ^8.21.0
@@ -3893,7 +3893,7 @@ __metadata:
       optional: true
     typescript:
       optional: true
-  checksum: 54b74db8f9a06d7097014b9d9183dffcbbb3f888c16a89995b0ac997ca9fda51b956a249dd34a2b49f9dbe5903ddfb1f4387422039e68fcd444e6f208c1bcc6a
+  checksum: b815700ec0c01190e0b262de7c529763d396aa4a86a14746829eafa1de756822fee7f3a7f1eaad2e04ae9003240dcb03fce40916603be58dd0d5f9fa6e12d294
   languageName: node
   linkType: hard
 
