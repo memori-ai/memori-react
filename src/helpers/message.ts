@@ -104,6 +104,7 @@ const sanitizeAndLinkify = (html: string) => {
     ADD_ATTR: ['target'],
     RETURN_DOM_FRAGMENT: true,
   });
+  if (!fragment) return '';
   linkifyBareDomains(fragment);
   const container = fragment.ownerDocument.createElement('div');
   container.append(fragment);
