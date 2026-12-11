@@ -1,5 +1,6 @@
 import {
   SpeechRequestError,
+  parseTtsResponse,
   resolveSpeechSessionId,
   speechErrorFromResponse,
   speechErrorI18nKey,
@@ -109,5 +110,75 @@ describe('speechErrorFromResponse', () => {
     expect(error.code).toBeUndefined();
     expect(error.message).toBe('API error: 500');
     expect(speechErrorI18nKey(error)).toBeUndefined();
+  });
+});
+
+describe('parseTtsResponse', () => {
+  it('decodes base64 audio and visemes from a JSON response body', async () => {
+    const visemes = [
+      { audioOffset: 1000, visemeId: 3 },
+      { audioOffset: 2000, visemeId: 7 },
+    ];
+    const response = {
+      headers: {
+        get: (name: string) =>
+          name.toLowerCase() === 'content-type'
+            ? 'application/json; charset=utf-8'
+            : null,
+      },
+      json: async () => ({
+        audio: 'AQIDBAU=',
+        mimeType: 'audio/mpeg',
+        visemes,
+      }),
+    } as unknown as Response;
+
+    const result = await parseTtsResponse(response);
+
+    expect(result.audioBlob).toBeInstanceOf(Blob);
+    expect(result.audioBlob.type).toBe('audio/mpeg');
+    expect(result.audioBlob.size).toBe(5);
+    expect(result.visemes).toEqual(visemes);
+  });
+
+  it('reads binary audio and X-Viseme-Data header for legacy responses', async () => {
+    const visemes = [{ audioOffset: 500, visemeId: 2 }];
+    const expectedBlob = new Blob([new Uint8Array([10, 20])], {
+      type: 'audio/mpeg',
+    });
+    const response = {
+      headers: {
+        get: (name: string) => {
+          const lower = name.toLowerCase();
+          if (lower === 'content-type') return 'audio/mpeg';
+          if (lower === 'x-viseme-data') return JSON.stringify(visemes);
+          return null;
+        },
+      },
+      blob: async () => expectedBlob,
+    } as unknown as Response;
+
+    const result = await parseTtsResponse(response);
+
+    expect(result.audioBlob).toBe(expectedBlob);
+    expect(result.visemes).toEqual(visemes);
+  });
+
+  it('returns undefined visemes when X-Viseme-Data header is missing', async () => {
+    const expectedBlob = new Blob([new Uint8Array([1])], {
+      type: 'audio/mpeg',
+    });
+    const response = {
+      headers: {
+        get: (name: string) =>
+          name.toLowerCase() === 'content-type' ? 'audio/mpeg' : null,
+      },
+      blob: async () => expectedBlob,
+    } as unknown as Response;
+
+    const result = await parseTtsResponse(response);
+
+    expect(result.audioBlob).toBe(expectedBlob);
+    expect(result.visemes).toBeUndefined();
   });
 });
