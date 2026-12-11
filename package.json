@@ -6,7 +6,7 @@
   "repository": "https://github.com/memori-ai/memori-react.git",
   "packageManager": "yarn@3.8.7",
   "engines": {
-    "node": ">=16"
+    "node": ">=24"
   },
   "workspaces": [
     "packages/*"
