@@ -1,5 +1,18 @@
 # Changelog
 
+## [9.2.6](https://github.com/memori-ai/memori-react/compare/v9.2.5...v9.2.6) (2026-12-11)
+
+
+### Features
+
+* **speech:** implement parseTtsResponse function to handle TTS API responses ([8d02c79](https://github.com/memori-ai/memori-react/commit/8d02c79d9664f398a15d203b1c72705f1ab74048))
+* **styles:** add new primary text color tokens for light and dark themes ([83c2de5](https://github.com/memori-ai/memori-react/commit/83c2de57c8beffaa496715254151e9ec8a92f690))
+
+
+### Maintenance
+
+* update [@memori](https://github.com/memori).ai/ui to version 2.1.1 ([e5108ad](https://github.com/memori-ai/memori-react/commit/e5108ad7a16744889b6242574d810d1c9be2379a))
+
 ## [9.2.5](https://github.com/memori-ai/memori-react/compare/v9.2.4...v9.2.5) (2026-12-09)
 
 
