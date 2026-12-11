@@ -110,3 +110,65 @@ export function speechErrorI18nKey(error: unknown): string | undefined {
   if (!(error instanceof SpeechRequestError) || !error.code) return undefined;
   return SPEECH_ERROR_I18N[error.code];
 }
+
+export type TtsVisemeEvent = {
+  visemeId: number;
+  audioOffset: number;
+};
+
+export type ParsedTtsResponse = {
+  audioBlob: Blob;
+  visemes?: TtsVisemeEvent[];
+};
+
+const base64ToBlob = (base64: string, mimeType: string): Blob => {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mimeType });
+};
+
+/**
+ * Legge la risposta di `/api/tts` supportando sia il formato JSON
+ * (`{ audio, mimeType, visemes }`) sia la risposta binaria legacy con header `X-Viseme-Data`.
+ */
+export async function parseTtsResponse(
+  response: Response
+): Promise<ParsedTtsResponse> {
+  const contentType = response.headers.get('content-type') || '';
+
+  if (contentType.toLowerCase().includes('application/json')) {
+    const data = (await response.json()) as {
+      audio?: string;
+      mimeType?: string;
+      visemes?: TtsVisemeEvent[];
+    };
+    const audioBlob = base64ToBlob(
+      data.audio || '',
+      data.mimeType || 'audio/mpeg'
+    );
+    return {
+      audioBlob,
+      visemes: Array.isArray(data.visemes) ? data.visemes : undefined,
+    };
+  }
+
+  const audioBlob = await response.blob();
+  const visemeDataHeader = response.headers.get('X-Viseme-Data');
+  let visemes: TtsVisemeEvent[] | undefined;
+
+  if (visemeDataHeader) {
+    try {
+      const parsed = JSON.parse(visemeDataHeader);
+      if (Array.isArray(parsed)) {
+        visemes = parsed;
+      }
+    } catch (err) {
+      console.error('[useTTS] Error parsing viseme data:', err);
+    }
+  }
+
+  return { audioBlob, visemes };
+}
