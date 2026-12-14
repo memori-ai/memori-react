@@ -6,6 +6,7 @@ import { useViseme } from '../../context/visemeContext';
 import { IAudioContext } from 'standardized-audio-context';
 import { isAndroid } from '../utils';
 import { getMuteSpeakerFallback, shouldPlayTtsAudio } from './muteSpeaker';
+import { createSpeechChunks } from './speechChunks';
 import {
   parseTtsResponse,
   resolveSpeechSessionId,
@@ -251,39 +252,6 @@ export function useTTS(
     }
   }, [options.continuousSpeech, options.onEndSpeakStartListen]);
 
-  // Helper per creare i chunk
-  const createChunks = useCallback(
-    (text: string, maxLength: number = 800): string[] => {
-      if (text.length <= maxLength) {
-        return [text];
-      }
-
-      const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0);
-      const chunks: string[] = [];
-      let currentChunk = '';
-
-      for (const sentence of sentences) {
-        const sentenceWithPunct = sentence.trim() + '.';
-        if (
-          (currentChunk + sentenceWithPunct).length > maxLength &&
-          currentChunk.length > 0
-        ) {
-          chunks.push(currentChunk.trim());
-          currentChunk = sentenceWithPunct;
-        } else {
-          currentChunk += sentenceWithPunct + ' ';
-        }
-      }
-
-      if (currentChunk.trim().length > 0) {
-        chunks.push(currentChunk.trim());
-      }
-
-      return chunks;
-    },
-    []
-  );
-
   // Helper per riprodurre un singolo chunk
   // Helper function to handle text-to-speech for a single chunk of text
   const speakChunk = useCallback(
@@ -497,7 +465,7 @@ export function useTTS(
         setIsPlaying(true);
 
         // CHUNKING LOGIC: Dividi il testo in chunk se necessario
-        const chunks = createChunks(text, 500);
+        const chunks = createSpeechChunks(text, 500);
 
         // Riproduci tutti i chunk in sequenza
         // Il loop itera su ogni chunk di testo che deve essere riprodotto
@@ -559,7 +527,6 @@ export function useTTS(
       hasUserActivatedSpeak,
       stop,
       cleanup,
-      createChunks,
       speakChunk,
       emitEndSpeakEvent,
       isPlaying,
