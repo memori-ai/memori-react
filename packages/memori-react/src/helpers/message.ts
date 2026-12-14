@@ -1,13 +1,11 @@
-import { marked } from 'marked';
+import { Marked, marked, type MarkedExtension } from 'marked';
 import DOMPurify from 'dompurify';
 import { MAX_MSG_CHARS, MAX_MSG_WORDS } from './constants';
 import { cleanUrl, stripOutputTags } from './utils';
-import markedLinkifyIt from 'marked-linkify-it';
 import markedKatex from 'marked-katex-extension';
 import markedExtendedTables from './markedExtendedTables';
 
-// Always configure marked with necessary extensions
-marked.use({
+const baseMarkedOptions: MarkedExtension = {
   async: false,
   gfm: true,
   breaks: true,
@@ -36,10 +34,82 @@ marked.use({
       return out;
     },
   },
-});
+};
 
-marked.use(markedLinkifyIt());
-marked.use(markedExtendedTables());
+const baseMarkedExtensions = () => [baseMarkedOptions, markedExtendedTables()];
+
+marked.use(...baseMarkedExtensions());
+
+// KaTeX resta su un'istanza separata: sul marked globale resterebbe attivo
+// anche per i messaggi renderizzati senza formattazione matematica
+const mathMarked = new Marked(...baseMarkedExtensions(), markedKatex({}));
+
+// Domini senza schema: solo TLD in elenco, così nomi di file come genera.py o
+// SKILL.md non diventano link. Gli URL con https:// o www. li gestisce marked.
+const BARE_DOMAIN_TLDS =
+  'com|it|ai|org|net|io|eu|app|dev|co|info|biz|uk|de|fr|es|ch';
+const DOMAIN_LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
+// Il carattere precedente esclude cg_academy.py, la parte dopo @ delle email e
+// i percorsi; l'etichetta prima del TLD deve contenere una lettera (no 1.2.it)
+const BARE_DOMAIN_RE = new RegExp(
+  `(^|[^\\w.@/-])((?:${DOMAIN_LABEL}\\.)*(?=[a-z0-9-]*[a-z])${DOMAIN_LABEL}\\.(?:${BARE_DOMAIN_TLDS})(?![\\w-]|\\.[a-z0-9])(?:/[^\\s<]*[^\\s<.,;:!?)\\]'"])?)`,
+  'gi'
+);
+const NO_LINKIFY_SELECTOR = 'a, code, pre, output, .katex';
+
+const linkifyBareDomains = (fragment: DocumentFragment) => {
+  const doc = fragment.ownerDocument;
+  const walker = doc.createTreeWalker(fragment, NodeFilter.SHOW_TEXT);
+  const textNodes: Text[] = [];
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text;
+    if (!node.parentElement?.closest(NO_LINKIFY_SELECTOR)) {
+      textNodes.push(node);
+    }
+  }
+
+  textNodes.forEach(node => {
+    const value = node.data;
+    BARE_DOMAIN_RE.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    let lastIndex = 0;
+    let replacement: DocumentFragment | null = null;
+
+    while ((match = BARE_DOMAIN_RE.exec(value)) !== null) {
+      const domain = match[2];
+      const href = cleanUrl(`https://${domain}`);
+      if (href === null) continue;
+
+      const domainStart = match.index + match[1].length;
+      replacement ??= doc.createDocumentFragment();
+      replacement.append(value.slice(lastIndex, domainStart));
+      const link = doc.createElement('a');
+      link.setAttribute('href', href);
+      link.setAttribute('target', '_blank');
+      link.setAttribute('rel', 'noopener noreferrer');
+      link.textContent = domain;
+      replacement.append(link);
+      lastIndex = domainStart + domain.length;
+    }
+
+    if (replacement) {
+      replacement.append(value.slice(lastIndex));
+      node.replaceWith(replacement);
+    }
+  });
+};
+
+const sanitizeAndLinkify = (html: string) => {
+  const fragment = DOMPurify.sanitize(html, {
+    ADD_ATTR: ['target'],
+    RETURN_DOM_FRAGMENT: true,
+  });
+  if (!fragment) return '';
+  linkifyBareDomains(fragment);
+  const container = fragment.ownerDocument.createElement('div');
+  container.append(fragment);
+  return container.innerHTML;
+};
 
 export const stripAttachmentTags = (value: string) =>
   value
@@ -130,19 +200,18 @@ export const renderMsg = (
         /<output\s+class\s*=\s*["\']memori-artifact-update["\'][^>]*>([\s\S]*?)(?:<\/output>|$)/gi,
         ''
       )
-      .replaceAll(/```markdown([^```]+)```/g, '$1')
-      .replaceAll('($', '( $')
-      .replaceAll(':$', ': $')
-      .replaceAll('\frac', '\\frac')
-      .replaceAll('\beta', '\\beta')
-      .replaceAll('cdot', '\\cdot');
+      .replaceAll(/```markdown([^```]+)```/g, '$1');
 
     preprocessedText = stripAttachmentTags(preprocessedText);
 
     // Correzione dei delimitatori LaTeX inconsistenti
     if (useMathFormatting) {
-      // Abilita il supporto per KaTeX
-      marked.use(markedKatex({}));
+      preprocessedText = preprocessedText
+        .replaceAll('($', '( $')
+        .replaceAll(':$', ': $')
+        .replaceAll('\frac', '\\frac')
+        .replaceAll('\beta', '\\beta')
+        .replaceAll('cdot', '\\cdot');
 
       // Normalizza tutti i delimitatori LaTeX per equazioni su linea separata
       // Da \\[ ... \\] o \\[ ... ] a $$ ... $$
@@ -191,7 +260,10 @@ export const renderMsg = (
     );
 
     // Ora procedi con il parsing markdown
-    let parsedText = marked.parse(preprocessedText).toString().trim();
+    let parsedText = (useMathFormatting ? mathMarked : marked)
+      .parse(preprocessedText)
+      .toString()
+      .trim();
 
     // Restore output tags from placeholders (after markdown processing)
     outputTags.forEach((tag, index) => {
@@ -201,10 +273,7 @@ export const renderMsg = (
       );
     });
 
-    // Sanitize HTML
-    parsedText = DOMPurify.sanitize(parsedText, {
-      ADD_ATTR: ['target'],
-    });
+    parsedText = sanitizeAndLinkify(parsedText);
 
     // Clean up final text
     const finalText = parsedText

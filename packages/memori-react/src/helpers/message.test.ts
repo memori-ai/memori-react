@@ -32,6 +32,109 @@ describe('renderMsg', () => {
     );
   });
 
+  it('keeps dollar amounts as text when math formatting is off, even after a message rendered with it on', () => {
+    renderMsg('$$x^2$$', true, 'Reasoning...', false);
+
+    const result = renderMsg(
+      'Set $HOME$ first, then pay $5 and $10',
+      false,
+      'Reasoning...',
+      false
+    );
+
+    expect(result.text).not.toMatch(/katex/);
+    expect(result.text).toBe('<p>Set $HOME$ first, then pay $5 and $10</p>');
+  });
+
+  it('leaves math-like words untouched when math formatting is off', () => {
+    const result = renderMsg(
+      'Price (in $): see the cdot field',
+      false,
+      'Reasoning...',
+      false
+    );
+
+    expect(result.text).toBe('<p>Price (in $): see the cdot field</p>');
+  });
+
+  it('typesets formulas when math formatting is on', () => {
+    const result = renderMsg('$$x^2$$', true, 'Reasoning...', false);
+
+    expect(result.text).toMatch(/katex/);
+  });
+
+  it('renders a ~64 KB escaped JSON message with source code in well under a second', () => {
+    const pythonLine =
+      'def save_skill(skill_name, file_path):\\n    with open(file_path, \\"r\\") as f:\\n        return {\\"skill_name\\": skill_name, \\"content\\": f.read()}\\n';
+    const source = pythonLine.repeat(250);
+    const logo =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk_+M/'.repeat(
+        400
+      );
+    const message = `DEAL-2026-0019: secondo check\n\n{\"tool\": \"skill_save\", \"args\": {\"file\": \"genera.py\", \"source\": \"${source}\", \"logo\": \"${logo}\"}}`;
+    expect(message.length).toBeGreaterThan(60_000);
+
+    const start = performance.now();
+    renderMsg(message, false, 'Reasoning...', false);
+    const elapsed = performance.now() - start;
+
+    expect(elapsed).toBeLessThan(1000);
+  });
+
+  it('links URLs with a scheme, www. addresses and emails', () => {
+    const result = renderMsg(
+      'See https://example.shop/path, www.example.org and info@memori.ai',
+      false,
+      'Reasoning...',
+      false
+    );
+
+    expect(result.text).toContain('<a href="https://example.shop/path"');
+    expect(result.text).toContain('<a href="http://www.example.org"');
+    expect(result.text).toContain('<a href="mailto:info@memori.ai"');
+  });
+
+  it('links bare domains with a common TLD', () => {
+    const result = renderMsg(
+      'Visit memori.ai or aisuru.com/docs.',
+      false,
+      'Reasoning...',
+      false
+    );
+
+    expect(result.text).toBe(
+      '<p>Visit <a href="https://memori.ai" target="_blank" rel="noopener noreferrer">memori.ai</a> or <a href="https://aisuru.com/docs" target="_blank" rel="noopener noreferrer">aisuru.com/docs</a>.</p>'
+    );
+  });
+
+  it.each([
+    'Run genera.py now',
+    'Read SKILL.md first',
+    'Open cg_academy.py',
+    'Pay with Ri.Ba',
+    'Version 1.2.it is out',
+    'Mail michele.parigi@memori.ai',
+    'Edit src/memori.ai/config',
+    'Use `memori.ai` here',
+    '```\nfetch("aisuru.com/docs")\n```',
+  ])('does not link file names, versions or code: %s', text => {
+    const result = renderMsg(text, false, 'Reasoning...', false);
+
+    expect(result.text).not.toMatch(/<a href="https:\/\//);
+  });
+
+  it('does not link domains inside formulas', () => {
+    const result = renderMsg(
+      '$$\\text{memori.ai}$$',
+      true,
+      'Reasoning...',
+      false
+    );
+
+    expect(result.text).toMatch(/katex/);
+    expect(result.text).not.toMatch(/<a href="https:\/\//);
+  });
+
   it('strips onerror from XSS img payload in rendered output', () => {
     const payload =
       '<img src="immagine-inesistente.jpg" onerror="alert(\'XSS Eseguito!\')">';

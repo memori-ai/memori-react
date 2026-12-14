@@ -2693,7 +2693,7 @@ __metadata:
     "@babel/preset-typescript": ^7.21.4
     "@biomejs/biome": 2.6.7
     "@memori.ai/memori-api-client": 6.28.0
-    "@memori.ai/ui": 2.0.7
+    "@memori.ai/ui": 2.1.1
     "@nats-io/jetstream": ^3.4.0
     "@nats-io/nats-core": ^3.4.0
     "@react-three/drei": 8.20.2
@@ -2722,7 +2722,7 @@ __metadata:
     classnames: 2.5.1
     copyfiles: 2.4.1
     cssnano: 5.1.14
-    dompurify: ^3.4.17
+    dompurify: ^3.5.0
     ellipsed: 1.6.0
     i18next: 26.7.2
     identity-obj-proxy: 3.0.0
@@ -2800,9 +2800,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@memori.ai/ui@npm:2.0.7":
-  version: 2.0.7
-  resolution: "@memori.ai/ui@npm:2.0.7"
+"@memori.ai/ui@npm:2.1.1":
+  version: 2.1.1
+  resolution: "@memori.ai/ui@npm:2.1.1"
   dependencies:
     "@base-ui/react": ^1.9.0
     "@tanstack/react-table": ^8.21.0
@@ -2824,7 +2824,7 @@ __metadata:
       optional: true
     typescript:
       optional: true
-  checksum: 54b74db8f9a06d7097014b9d9183dffcbbb3f888c16a89995b0ac997ca9fda51b956a249dd34a2b49f9dbe5903ddfb1f4387422039e68fcd444e6f208c1bcc6a
+  checksum: 1cadcdfe59830fd9f2165c9b16ba85de8f2db4dfbf679300fc28e213640741a86346b09922ca2c61ab5baf4f84d80d571cd89952ae970cb0e5833f0fc92267cc
   languageName: node
   linkType: hard
 
@@ -10206,15 +10206,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dompurify@npm:^3.4.17":
-  version: 3.4.17
-  resolution: "dompurify@npm:3.4.17"
+"dompurify@npm:^3.5.0":
+  version: 3.5.1
+  resolution: "dompurify@npm:3.5.1"
   dependencies:
     "@types/trusted-types": ^2.0.7
   dependenciesMeta:
     "@types/trusted-types":
       optional: true
-  checksum: 7db2c669f966047fc605321df29369acd8bf25265309b169eca620b79dfa30cc87142fa83b868ddca3636527e97e85afd76a583ea82b68303050218216e1c8b6
+  checksum: 90a39d715b5b30dd160777c8c5801c6fdb7123c287c5db43fa9d7fab40a650cd2796c6db63293a9c98e4b8907d8886878e9d9dfee91288ffb94be5c0e76a8b94
   languageName: node
   linkType: hard
 

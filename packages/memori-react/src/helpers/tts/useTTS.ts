@@ -7,9 +7,11 @@ import { IAudioContext } from 'standardized-audio-context';
 import { isAndroid } from '../utils';
 import { getMuteSpeakerFallback, shouldPlayTtsAudio } from './muteSpeaker';
 import {
+  parseTtsResponse,
   resolveSpeechSessionId,
   speechErrorFromResponse,
   speechTenantForRequest,
+  TtsVisemeEvent,
 } from '../speech/speechRequest';
 
 /**
@@ -30,11 +32,6 @@ export interface TTSConfig {
   sessionIdRef?: { current: string | undefined };
   layout?: 'DEFAULT' | 'ZOOMED_FULL_BODY' | 'FULLPAGE' | 'TOTEM';
 }
-
-type VisemeData = {
-  visemeId: number;
-  audioOffset: number;
-};
 
 /**
  * Opzioni per l'hook useTTS
@@ -112,7 +109,7 @@ export function useTTS(
 
   // Load viseme data into the queue
   const loadVisemeData = useCallback(
-    (visemeData: VisemeData[]) => {
+    (visemeData: TtsVisemeEvent[]) => {
       resetVisemeQueue();
       visemeLoadedRef.current = false;
 
@@ -293,6 +290,12 @@ export function useTTS(
     async (chunkText: string): Promise<void> => {
       const sessionId = resolveSpeechSessionId(config);
       const tenant = speechTenantForRequest(apiUrl, config.tenant);
+      // Layout che richiedono il lip sync dell'avatar
+      const needsVisemes =
+        config.layout === 'ZOOMED_FULL_BODY' ||
+        config.layout === 'FULLPAGE' ||
+        config.layout === 'DEFAULT' ||
+        config.layout === 'TOTEM';
 
       // Make API request to TTS endpoint
       const response = await fetch(apiUrl, {
@@ -309,11 +312,9 @@ export function useTTS(
           region: config.region,
           provider: config.provider,
           // Include viseme data for certain layout types that need lip sync
-          includeVisemes:
-            config.layout === 'ZOOMED_FULL_BODY' ||
-            config.layout === 'FULLPAGE' ||
-            config.layout === 'DEFAULT' ||
-            config.layout === 'TOTEM',
+          includeVisemes: needsVisemes,
+          // Visemi nel body JSON invece che nell'header X-Viseme-Data (evita il 502 del gateway)
+          visemesInBody: needsVisemes,
         }),
       });
 
@@ -322,8 +323,8 @@ export function useTTS(
         throw await speechErrorFromResponse(response);
       }
 
-      // Get audio blob from response and create URL
-      const audioBlob = await response.blob();
+      // Supporta sia JSON (visemi nel body) sia binario legacy (header X-Viseme-Data)
+      const { audioBlob, visemes } = await parseTtsResponse(response);
       const audioUrl = URL.createObjectURL(audioBlob);
 
       // Check if speaker is muted after receiving TTS result
@@ -338,16 +339,10 @@ export function useTTS(
         return;
       }
 
-      // Parse viseme data from response headers if available
+      // Load viseme data if available
       let hasVisemeData = false;
-      const visemeDataHeader = response.headers.get('X-Viseme-Data');
-      if (visemeDataHeader) {
-        try {
-          const visemeData: VisemeData[] = JSON.parse(visemeDataHeader);
-          hasVisemeData = loadVisemeData(visemeData);
-        } catch (err) {
-          console.error('[useTTS] Error parsing viseme data:', err);
-        }
+      if (visemes && visemes.length > 0) {
+        hasVisemeData = loadVisemeData(visemes);
       }
 
       // Clean up if speaking was cancelled

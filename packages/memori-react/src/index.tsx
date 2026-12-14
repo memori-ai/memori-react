@@ -163,7 +163,7 @@ const Memori: React.FC<Props> = ({
   headerExtraActions,
   additionalSettings,
   userAvatar,
-  useMathFormatting = false,
+  useMathFormatting,
   autoStart,
   applyVarsToRoot = false,
   __WEBCOMPONENT__ = false,

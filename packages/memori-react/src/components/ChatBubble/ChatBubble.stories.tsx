@@ -944,6 +944,20 @@ Se hai bisogno di vedere quali buoni sono disponibili e dove spenderli, fammi sa
   },
 };
 
+export const DollarAmountsWithoutMathFormatting = Template.bind({});
+DollarAmountsWithoutMathFormatting.args = {
+  memori,
+  apiUrl: 'https://backend.memori.ai',
+  tenant,
+  useMathFormatting: false,
+  message: {
+    fromUser: false,
+    initial: false,
+    generatedByAI: true,
+    text: `| | CKA | CKAD |\n|---|---|---|\n| Exam cost | US$445 for the exam alone, per the Linux Foundation | US$445 for the exam alone |\n| Bundles | US$645 with the course, US$595 on sale | US$595 |\n\nYou can pay $5 and $10 for the practice tests. The quadratic formula is $x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}$.`,
+  },
+};
+
 export const ComplexMarkdownMath1 = Template.bind({});
 ComplexMarkdownMath1.args = {
   memori,

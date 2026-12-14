@@ -1,5 +1,49 @@
 # Changelog
 
+## [9.2.6](https://github.com/memori-ai/memori-react/compare/v9.2.5...v9.2.6) (2026-12-11)
+
+
+### Features
+
+* **speech:** implement parseTtsResponse function to handle TTS API responses ([8d02c79](https://github.com/memori-ai/memori-react/commit/8d02c79d9664f398a15d203b1c72705f1ab74048))
+* **styles:** add new primary text color tokens for light and dark themes ([83c2de5](https://github.com/memori-ai/memori-react/commit/83c2de57c8beffaa496715254151e9ec8a92f690))
+
+
+### Maintenance
+
+* update [@memori](https://github.com/memori).ai/ui to version 2.1.1 ([e5108ad](https://github.com/memori-ai/memori-react/commit/e5108ad7a16744889b6242574d810d1c9be2379a))
+
+## [9.2.5](https://github.com/memori-ai/memori-react/compare/v9.2.4...v9.2.5) (2026-12-09)
+
+
+### Maintenance
+
+* update [@memori](https://github.com/memori).ai/ui to version 2.1.0 in package.json and yarn.lock ([e7fd547](https://github.com/memori-ai/memori-react/commit/e7fd5470a6f2877a0fbf491384d4cc26ea76f08d))
+* update dompurify to version 3.5.0 in package.json and yarn.lock ([de3a65e](https://github.com/memori-ai/memori-react/commit/de3a65e21d1a216bfb1cb6593cd9e475995bac81))
+
+## [9.2.4](https://github.com/memori-ai/memori-react/compare/v9.2.3...v9.2.4) (2026-12-03)
+
+
+### Bug Fixes
+
+* **chat:** keep raw markdown in long plain text and skip formulas ([7bf4c6f](https://github.com/memori-ai/memori-react/commit/7bf4c6f65a642449555a333bf78c4809ec70efd2))
+* **chat:** render math only when math formatting is enabled ([ce9ea9a](https://github.com/memori-ai/memori-react/commit/ce9ea9a480f4af38c692cd8ac9d9c779ffb3f878))
+* **chat:** render very long messages without freezing the browser ([5ab0ccf](https://github.com/memori-ai/memori-react/commit/5ab0ccf7d1a8ac1fcfdd077be6fa260e6fb998e1))
+* **chat:** typeset user bubbles too and share marked extensions ([983dbdd](https://github.com/memori-ai/memori-react/commit/983dbdd4b6f546926ff7488baff69d044b525a2a))
+
+
+### Changes
+
+* **chat:** remove the plain-text fallback for long messages ([60dab17](https://github.com/memori-ai/memori-react/commit/60dab1752b0f76074c163eba165e23611cfeb1b0))
+
+## [9.2.3](https://github.com/memori-ai/memori-react/compare/v9.2.2...v9.2.3) (2026-12-01)
+
+
+### Bug Fixes
+
+* **chat:** follow user messages sent outside the chat input after a long reply ([b7ac8df](https://github.com/memori-ai/memori-react/commit/b7ac8df2d8f7d40ba186781191d380b0860bfc81))
+* **chat:** stop auto-scroll at the start of a long Agent reply ([aa6bc25](https://github.com/memori-ai/memori-react/commit/aa6bc2513819cf39a3768cd83a1b2d68a0d2e8d9))
+
 ## [9.2.2](https://github.com/memori-ai/memori-react/compare/v9.2.1...v9.2.2) (2026-11-27)
 
 

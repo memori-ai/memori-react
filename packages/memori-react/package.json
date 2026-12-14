@@ -1,5 +1,5 @@
 {
-  "version": "9.2.2",
+  "version": "9.2.6",
   "name": "@memori.ai/memori-react",
   "author": "Memori Srl",
   "main": "dist/index.js",
@@ -165,14 +165,14 @@
   },
   "dependencies": {
     "@memori.ai/memori-api-client": "6.28.0",
-    "@memori.ai/ui": "2.0.7",
+    "@memori.ai/ui": "2.1.1",
     "@nats-io/jetstream": "^3.4.0",
     "@nats-io/nats-core": "^3.4.0",
     "@react-three/drei": "8.20.2",
     "@react-three/fiber": "7.0.25",
     "@tanstack/react-table": "^8.21.0",
     "classnames": "2.5.1",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.0",
     "ellipsed": "1.6.0",
     "i18next": "26.7.2",
     "katex": "0.18.10",
