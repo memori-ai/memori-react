@@ -1,6 +1,9 @@
 const { execSync } = require('child_process');
 
 /**
+ * Lockstep release for every public workspace: one version, one `v${version}`
+ * tag. Run from the repo root with `yarn release`.
+ *
  * release-it loads the first cosmiconfig hit only (package.json before
  * .release-it.js). Keep the full config here so we can pass functions.
  *
@@ -10,7 +13,11 @@ const { execSync } = require('child_process');
  * emit dozens of sections that all reuse the new release's compare URL.
  * Passing the previous tag's commit SHA forces a single `sha..HEAD` range;
  * generateOn: false keeps that range as one changelog section.
+ *
+ * The npm plugin is disabled: `npm publish` would ship `workspace:*` ranges
+ * verbatim, while `yarn npm publish` rewrites them to the released version.
  */
+
 function previousReleaseSha() {
   try {
     const tag = execSync('git describe --tags --abbrev=0', {
@@ -24,15 +31,19 @@ function previousReleaseSha() {
 
 module.exports = {
   hooks: {
-    'after:bump': 'yarn update-version && yarn build',
+    'after:bump': [
+      'node scripts/sync-versions.js ${version}',
+      'yarn workspace @memori.ai/memori-react update-version',
+      'yarn build',
+    ],
+    'before:git:release':
+      'yarn workspaces foreach --no-private -tv npm publish --access public',
   },
+  npm: false,
   git: {
     tagName: 'v${version}',
     commitMessage: 'chore: release v${version}',
     addUntrackedFiles: true,
-  },
-  npm: {
-    publish: true,
   },
   github: {
     release: true,
@@ -40,7 +51,7 @@ module.exports = {
   },
   plugins: {
     '@release-it/conventional-changelog': {
-      infile: 'CHANGELOG.md',
+      infile: 'packages/memori-react/CHANGELOG.md',
       header: '# Changelog',
       outputUnreleased: true,
       gitRawCommitsOpts: {
