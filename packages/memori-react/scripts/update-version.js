@@ -7,5 +7,6 @@ const versionPath = path.join(path.dirname(pkgPath), 'src', 'version.ts');
 writeFileSync(
   versionPath,
   `// This file is auto-generated. Do not edit manually.
-export const version = '${pkg.version}';`
+export const version = '${pkg.version}';
+`
 );
