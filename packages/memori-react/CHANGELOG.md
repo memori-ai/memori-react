@@ -1,5 +1,33 @@
 # Changelog
 
+## [9.3.0](https://github.com/memori-ai/memori-react/compare/v9.2.6...v9.3.0) (2026-12-14)
+
+
+### Features
+
+* add biome configuration for linting and formatting, update package dependencies ([0f01e3c](https://github.com/memori-ai/memori-react/commit/0f01e3cac9a63b1fed7b72e97644dcb99c7911d7))
+* add LICENSE and README files, update Node.js version in workflows, and adjust package.json ([deedcf9](https://github.com/memori-ai/memori-react/commit/deedcf9800be6401d3e251f001d0a83dd339baaa))
+
+
+### Bug Fixes
+
+* **release:** end generated version.ts with a newline so the pre-commit format check passes ([a97158e](https://github.com/memori-ai/memori-react/commit/a97158e2082e2e022aa859bdc9a5e819bded875a))
+* **release:** publish packed tarballs with npm so login and 2FA prompts work ([a953caf](https://github.com/memori-ai/memori-react/commit/a953caf0410ae4f6264075734242ae8e48524394))
+* **release:** publish to npm after release-it so login and 2FA prompts reach the terminal ([17829e9](https://github.com/memori-ai/memori-react/commit/17829e979f28b24e49321b3b1189db38e7927b9c))
+* **release:** publish with yarn npm so workspace ranges are rewritten ([f19c0d5](https://github.com/memori-ai/memori-react/commit/f19c0d552c3e6e4246a2426a6d499266ed4c7aaf))
+
+
+### Maintenance
+
+* **monorepo:** configure yarn workspaces for memori-react and memori-webcomponent ([6e78ba9](https://github.com/memori-ai/memori-react/commit/6e78ba99df4a2260f5b2558cf296f2ba94c72b15))
+* **monorepo:** consolidate release configuration into .release-it.js and sync package versions ([cc46437](https://github.com/memori-ai/memori-react/commit/cc464373c36ac1d5606f86619eb23c6dc926a4d7))
+* **monorepo:** drop imported-history exclusion from release config and update webcomponent links ([b7ea34c](https://github.com/memori-ai/memori-react/commit/b7ea34cf300ef1c4738fcf3115ce377f4b86d041))
+* **monorepo:** import memori-webcomponent history into packages/memori-webcomponent ([79565d2](https://github.com/memori-ai/memori-react/commit/79565d227f4220b41dd5f807350f75dd55abe25c))
+* **monorepo:** move memori-react into packages/memori-react ([c24665c](https://github.com/memori-ai/memori-react/commit/c24665c596bb5c1bda12ddf5e6d24a736a39c5f4))
+* update CI workflow to build before typechecking and testing ([2d84bb5](https://github.com/memori-ai/memori-react/commit/2d84bb58bc685663aad64510a3d656ecd8a0b589))
+* update memori-react to version 9.2.2 and  bump dependencies ([b6082d9](https://github.com/memori-ai/memori-react/commit/b6082d95192fb7c88ef70f2a72646c1c28af66e4))
+* update package manager to yarn@3.8.7 and add npm audit ignore for lodash.pick advisory ([1b5065b](https://github.com/memori-ai/memori-react/commit/1b5065bd0027344c81cd96ca22d63eca78d0ae60))
+
 ## [9.2.6](https://github.com/memori-ai/memori-react/compare/v9.2.5...v9.2.6) (2026-12-11)
 
 
