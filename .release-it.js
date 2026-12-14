@@ -37,7 +37,7 @@ module.exports = {
       'yarn build',
     ],
     'before:git:release':
-      'yarn workspaces foreach --no-private -tv npm publish --access public',
+      'yarn workspaces foreach --no-private -tv exec yarn npm publish --access public',
   },
   npm: false,
   git: {
