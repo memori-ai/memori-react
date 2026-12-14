@@ -21,7 +21,7 @@
     "build-storybook": "yarn workspace @memori.ai/memori-react build-storybook",
     "dev:webcomponent": "yarn workspace @memori.ai/memori-webcomponent dev",
     "postinstall": "is-ci || husky install",
-    "release": "release-it"
+    "release": "node scripts/release.js"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.7",

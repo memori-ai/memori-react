@@ -65,7 +65,10 @@ yarn dev:webcomponent  # run the webcomponent example app
 
 ## Release
 
-From the repo root, `yarn release` bumps the version, updates `packages/memori-react/CHANGELOG.md`, builds, publishes both packages (packed with `yarn pack`, uploaded with `npm publish`, which asks for npm login and 2FA in the terminal) and creates the GitHub release. See [.release-it.js](.release-it.js).
+From the repo root, `yarn release` checks the npm login, then runs release-it: it bumps the version, updates `packages/memori-react/CHANGELOG.md`, builds, commits, tags, pushes and creates the GitHub release. After that it publishes both packages to npm (packed with `yarn pack`, uploaded with `npm publish`, which asks for 2FA in the terminal or browser). See [scripts/release.js](scripts/release.js) and [.release-it.js](.release-it.js).
+
+- `yarn release --dry-run` previews the release without publishing.
+- `yarn release --publish-only` resumes an interrupted npm publish after the release tag was pushed; versions already on npm are skipped.
 
 ## License
 

@@ -14,11 +14,9 @@ const { execSync } = require('child_process');
  * Passing the previous tag's commit SHA forces a single `sha..HEAD` range;
  * generateOn: false keeps that range as one changelog section.
  *
- * The npm plugin is disabled: publishing a workspace directly with `npm publish`
- * would ship `workspace:*` ranges verbatim. scripts/publish-workspaces.js packs
- * each public workspace with `yarn pack` (which rewrites them) and publishes the
- * tarball with npm, because `yarn npm publish` cannot prompt for 2FA inside a
- * release-it hook nor complete npm's browser/security-key login.
+ * The npm plugin is disabled and there is no publish hook: `yarn release` runs
+ * scripts/release.js, which publishes after release-it exits. Inside a hook the
+ * release-it spinner swallows stdin, so npm cannot ask for login or 2FA.
  */
 
 function previousReleaseSha() {
@@ -39,7 +37,6 @@ module.exports = {
       'yarn workspace @memori.ai/memori-react update-version',
       'yarn build',
     ],
-    'before:git:release': 'node scripts/publish-workspaces.js',
   },
   npm: false,
   git: {
