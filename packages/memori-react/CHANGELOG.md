@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.3.1](https://github.com/memori-ai/memori-react/compare/v9.3.0...v9.3.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **tts:** keep the pause on the first period of each spoken chunk ([8ef22f9](https://github.com/memori-ai/memori-react/commit/8ef22f9f9daf03685df525f9952410266591035c))
+
 ## [9.3.0](https://github.com/memori-ai/memori-react/compare/v9.2.6...v9.3.0) (2026-12-14)
 
 
